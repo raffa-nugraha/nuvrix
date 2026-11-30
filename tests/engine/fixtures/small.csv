@@ -1,0 +1,11 @@
+id,station,pm25,status
+1,DKI1,42,Moderate
+1,DKI1,42,Moderate
+2,DKI2,54,Moderate
+3,DKI3,,Unhealthy
+4,DKI4,92,Unhealthy
+5,DKI5,71,Moderate
+6,DKI1,48,Good
+7,DKI2,,Moderate
+8,DKI3,114,Unhealthy
+9,DKI4,83,Moderate
