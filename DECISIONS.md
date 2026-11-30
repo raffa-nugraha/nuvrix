@@ -9,5 +9,7 @@ Syarat teknisnya adalah header COOP dan COEP, yang sudah diatur di `vite.config.
 ## Spike result
 
 ## Spike result
-
-Import 500,000 rows took 1,816 ms on Intel Core i5-10300H @ 2.50GHz / 16GB RAM, Chrome 158.0.8127.88 (commit c5acb58). Browser remained smooth and responsive with no freezing or console errors.
+Spike measurement (Intel Core i5-10300H @ 2.50GHz, 16 GB RAM, Chrome 158.0.8127.88, commit c5acb58):
+- Cold start (DuckDB init + load 1,825 rows): 1,761 ms first run, 115 ms warm.
+- Load 500,000 rows (4 columns, synthetic, 3 runs warm): 154 ms, 160 ms, 153 ms (mean ~156 ms).
+Measurement covers registerFileHandle, CREATE TABLE, and COUNT only. Audit, histogram, and cleaning are not yet measured.
