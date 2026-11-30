@@ -1,122 +1,157 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { loadCsv } from './engine/db'
+import { Badge } from './components/shared/Badge'
+import { Button } from './components/shared/Button'
+import { Card } from './components/shared/Card'
+import { Dialog } from './components/shared/Dialog'
+import { Footer } from './components/shared/Footer'
+import { TopBar, type TopBarTab } from './components/shared/TopBar'
 
-function App() {
-  const [count, setCount] = useState(0)
+function Showcase() {
+  const [activeTab, setActiveTab] = useState<TopBarTab>('table')
+  const [dialogOpen, setDialogOpen] = useState(false)
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <div className="min-h-screen bg-canvas font-sans text-ink">
+      <TopBar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onExport={() => setDialogOpen(true)}
+      />
+
+      <main className="mx-auto max-w-4xl px-6 pt-20 pb-16 flex flex-col gap-8">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+          <h1 className="font-sans text-2xl font-extrabold uppercase tracking-tight">
+            NUVRIX — Component Showcase
+          </h1>
+          <p className="font-mono text-xs text-muted mt-1">
+            Phase 1 shared primitives · Active tab: {activeTab.toUpperCase()}
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
+        <section className="flex flex-col gap-3">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
+            Button
+          </h2>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button variant="primary">PRIMARY</Button>
+            <Button variant="primary" arrow>
+              PRIMARY ARROW
+            </Button>
+            <Button variant="secondary">SECONDARY</Button>
+            <Button variant="secondary" arrow>
+              SECONDARY ARROW
+            </Button>
+            <Button variant="primary" disabled>
+              DISABLED
+            </Button>
+          </div>
+        </section>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <section className="flex flex-col gap-3">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
+            Badge
+          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge variant="accent">ACCENT / MEDIUM</Badge>
+            <Badge variant="alert">ALERT / HIGH</Badge>
+            <Badge variant="muted">MUTED / LOW</Badge>
+            <Badge variant="outline">OUTLINE</Badge>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
+            Card
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="p-4">
+              <div className="font-mono text-xs font-bold uppercase">
+                Card (Default)
+              </div>
+              <p className="text-sm text-muted mt-1">
+                1.5px border, no shadow.
+              </p>
+            </Card>
+            <Card shadow className="p-4">
+              <div className="font-mono text-xs font-bold uppercase">
+                Card (With Shadow)
+              </div>
+              <p className="text-sm text-muted mt-1">
+                1.5px border with 4px hard shadow.
+              </p>
+            </Card>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
+            Dialog
+          </h2>
+          <div>
+            <Button variant="primary" arrow onClick={() => setDialogOpen(true)}>
+              OPEN DIALOG
+            </Button>
+          </div>
+        </section>
+      </main>
+
+      <Dialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title="EXPORT CLEAN FILE"
+      >
+        <p className="text-sm text-ink">
+          Centered modal with 2px border and 6px hard shadow.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="secondary" onClick={() => setDialogOpen(false)}>
+            CANCEL
+          </Button>
+          <Button variant="primary" arrow onClick={() => setDialogOpen(false)}>
+            DOWNLOAD CLEAN CSV
+          </Button>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </Dialog>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <Footer />
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  const isShowcase = new URLSearchParams(window.location.search).has('showcase')
+  if (isShowcase) {
+    return <Showcase />
+  }
+
+  return <CsvSpikeTest />
+}
+
+function CsvSpikeTest() {
+  const [status, setStatus] = useState('Pilih file CSV')
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setStatus('Memuat...')
+    try {
+      const { rows, ms } = await loadCsv(file)
+      setStatus(`${rows.toLocaleString()} baris, dimuat dalam ${ms} ms`)
+    } catch (err) {
+      setStatus(`Gagal: ${String(err)}`)
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-canvas p-6 font-sans text-ink">
+      <input
+        type="file"
+        accept=".csv"
+        onChange={handleFile}
+        className="font-mono text-sm"
+      />
+      <p className="mt-4 font-mono text-sm text-muted">{status}</p>
+    </main>
+  )
+}
