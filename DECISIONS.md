@@ -49,6 +49,11 @@ Pengecekan tipe numerik memakai regex yang dianchor di awal string. Ini mencegah
 
 Batasan: kolom angka yang seluruhnya kosong di CSV terdeteksi sebagai `VARCHAR` oleh DuckDB dan ditolak sebagai non-numerik.
 
+Refactor tipe numerik dan teks dipindah ke `src/engine/types.ts`. Test penolakan
+INTERVAL memakai `CREATE TABLE ... AS SELECT INTERVAL '1 day'` dan lulus dengan
+regex anchored. Sempat ada dugaan crash WASM saat `DESCRIBE` pada kolom INTERVAL, tapi
+dugaan itu tidak terbukti dan tidak dipakai sebagai dasar keputusan.
+
 ## Build baseline
 
 Fase 0: JS index 414.31 kB (gzip 113.66 kB). Setelah Fase 1: JS index 423.76 kB (gzip 115.95 kB). Tiga bundle DuckDB `.wasm` totalnya sekitar 107 MB tanpa gzip. Impor `@fontsource` memuat semua subset font (latin, latin-ext, cyrillic, greek, vietnamese). Pembatasan ke subset latin akan dipertimbangkan jika ukuran terasa berat, dan perubahannya dicatat di sini.
