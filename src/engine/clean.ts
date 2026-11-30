@@ -1,4 +1,5 @@
 import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
+import { NUMERIC_TYPE_PATTERN, TEXT_TYPE_PATTERN } from './types'
 
 export type CleanAction =
   | 'remove-empty'
@@ -12,41 +13,12 @@ function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
 }
 
-const NUMERIC_TYPES = new Set([
-  'TINYINT',
-  'SMALLINT',
-  'INTEGER',
-  'INT',
-  'INT1',
-  'INT2',
-  'INT4',
-  'INT8',
-  'BIGINT',
-  'HUGEINT',
-  'UTINYINT',
-  'USMALLINT',
-  'UINTEGER',
-  'UBIGINT',
-  'UHUGEINT',
-  'FLOAT',
-  'FLOAT4',
-  'FLOAT8',
-  'DOUBLE',
-  'REAL',
-  'DECIMAL',
-  'NUMERIC',
-])
-
 function isNumericType(colType: string): boolean {
-  const baseType = colType.toUpperCase().split('(')[0].trim()
-  return NUMERIC_TYPES.has(baseType)
+  return NUMERIC_TYPE_PATTERN.test(colType.toUpperCase())
 }
 
-const TEXT_TYPES = new Set(['VARCHAR', 'TEXT', 'CHAR', 'BPCHAR', 'STRING'])
-
 function isTextType(colType: string): boolean {
-  const baseType = colType.toUpperCase().split('(')[0].trim()
-  return TEXT_TYPES.has(baseType)
+  return TEXT_TYPE_PATTERN.test(colType.toUpperCase())
 }
 
 const TEXT_SQL_FN: Record<'trim' | 'lowercase' | 'uppercase', string> = {

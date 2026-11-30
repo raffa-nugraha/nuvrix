@@ -1,4 +1,5 @@
 import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
+import { NUMERIC_TYPE_PATTERN } from './types'
 
 export interface HistogramBin {
   bin: number
@@ -10,11 +11,6 @@ export interface HistogramBin {
 function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
 }
-
-// Anchored at the start so INTERVAL is not matched by INT,
-// and DECIMAL(10,2) is matched by its prefix.
-const NUMERIC_TYPE_PATTERN =
-  /^(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT|UTINYINT|USMALLINT|UINTEGER|UBIGINT|UHUGEINT|FLOAT|REAL|DOUBLE|DECIMAL)/
 
 /**
  * Computes a histogram for a numeric column in DuckDB using SQL aggregation.
