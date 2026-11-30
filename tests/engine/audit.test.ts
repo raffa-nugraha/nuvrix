@@ -78,7 +78,7 @@ describe('audit(conn)', () => {
 
     const created = createNodeWorker(nodeBundle, mainWorker)
     rawWorker = created.raw
-    db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), created.worker)
+    db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), created.worker)
     await db.instantiate(mainModule)
 
     const csvPath = path.resolve(__dirname, 'fixtures/small.csv')
