@@ -30,6 +30,17 @@ Measurement covers registerFileHandle, CREATE TABLE, and COUNT only. Audit, hist
 
 Skor kesehatan = persentase sel yang tidak kosong dari seluruh sel (baris × kolom), dibulatkan ke bilangan bulat. Contoh: 2 sel kosong dari 40 sel memberi skor 95. Baris duplikat dihitung terpisah dan tidak masuk ke skor. Ini rumus v1 dan bisa direvisi di v2.
 
+## Model perubahan data dan undo
+
+`applyFix` mengubah tabel `dataset` secara langsung. Tidak ada salinan tabel per langkah.
+Undo dan reset dibangun dengan replay: tabel dimuat ulang dari file asli, lalu semua
+langkah yang masih aktif dijalankan ulang kecuali yang dibatalkan. Reset adalah kasus
+khusus dengan nol langkah.
+
+Alasan: membuat tabel baru di setiap langkah menambah memori untuk file besar.
+Replay memakan waktu tapi tetap wajar, karena load 500.000 baris diukur sekitar 156 ms.
+Keputusan ini bisa direvisi di v2 jika replay terbukti lambat.
+
 ## Histogram bucketing
 
 Histogram memakai FLOOR-based bucketing, bukan `width_bucket`. Saat dijalankan di Vitest dengan bundle `duckdb-node-mvp` 1.32.0, `SELECT width_bucket(42.0, 42.0, 114.0, 15)` gagal dengan `ReferenceError: _setThrew is not defined`. Bukti ini hanya berlaku untuk bundle Node MVP. Bundle COI yang dipakai di browser belum diuji untuk `width_bucket`, sehingga FLOOR dipilih karena terbukti bekerja di jalur pengujian.
