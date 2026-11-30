@@ -2,14 +2,46 @@
 
 ## Stack choice
 
-Data diproses di browser menggunakan DuckDB-Wasm, dijalankan di Web Worker agar thread UI tidak terblokir. Alasannya: DuckDB mampu mengagregasi dataset besar dengan SQL, sehingga data tidak perlu dimuat seluruhnya ke memori JavaScript. Pemrosesan lokal juga menjadi inti produk, karena file pengguna tidak dikirim ke server mana pun.
+Data diproses di browser menggunakan DuckDB-Wasm. `AsyncDuckDB` menjalankan query di Web Worker internalnya, sehingga thread UI tidak terblokir. Alasannya: DuckDB mampu mengagregasi dataset besar dengan SQL, sehingga data tidak perlu dimuat seluruhnya ke memori JavaScript. Pemrosesan lokal juga menjadi inti produk, karena file pengguna tidak dikirim ke server mana pun.
 
 Syarat teknisnya adalah header COOP dan COEP, yang sudah diatur di `vite.config.ts` dan `vercel.json`.
 
-## Spike result
+## DuckDB version
+
+Memakai `@duckdb/duckdb-wasm` 1.32.0, rilis stabil. Tag `latest` di npm saat itu menunjuk ke build dev (1.33.1-dev57.0). Build dev tidak dipakai karena bisa berubah tanpa pemberitahuan dan membuat hasil spike sulit diulang.
+
+## Struktur engine
+
+DuckDB diinisialisasi lewat `AsyncDuckDB` di `src/engine/db.ts`, bukan worker kustom. Nama file ini menyimpang dari workflow (`db.worker.ts`). Fungsi-fungsi engine menerima koneksi sebagai parameter, sehingga bisa diuji di Vitest.
+
+## Pengujian engine
+
+Vitest memakai bundle Node (`duckdb-node-mvp`), bukan bundle browser. Karena itu hasil test tidak otomatis membuktikan perilaku di browser (bundle COI). Fixture kecil disimpan di `tests/engine/fixtures/`. Pengecualian `!tests/**/*.csv` di `.gitignore` memastikan fixture ikut masuk Git, sementara file CSV besar di root tetap diabaikan.
 
 ## Spike result
+
 Spike measurement (Intel Core i5-10300H @ 2.50GHz, 16 GB RAM, Chrome 158.0.8127.88, commit c5acb58):
 - Cold start (DuckDB init + load 1,825 rows): 1,761 ms first run, 115 ms warm.
 - Load 500,000 rows (4 columns, synthetic, 3 runs warm): 154 ms, 160 ms, 153 ms (mean ~156 ms).
-Measurement covers registerFileHandle, CREATE TABLE, and COUNT only. Audit, histogram, and cleaning are not yet measured.
+
+Measurement covers registerFileHandle, CREATE TABLE, and COUNT only. Audit, histogram, and cleaning are not yet measured at 500,000 rows.
+
+## Skor kesehatan
+
+Skor kesehatan = persentase sel yang tidak kosong dari seluruh sel (baris × kolom), dibulatkan ke bilangan bulat. Contoh: 2 sel kosong dari 40 sel memberi skor 95. Baris duplikat dihitung terpisah dan tidak masuk ke skor. Ini rumus v1 dan bisa direvisi di v2.
+
+## Histogram bucketing
+
+Histogram memakai FLOOR-based bucketing, bukan `width_bucket`. Saat dijalankan di Vitest dengan bundle `duckdb-node-mvp` 1.32.0, `SELECT width_bucket(42.0, 42.0, 114.0, 15)` gagal dengan `ReferenceError: _setThrew is not defined`. Bukti ini hanya berlaku untuk bundle Node MVP. Bundle COI yang dipakai di browser belum diuji untuk `width_bucket`, sehingga FLOOR dipilih karena terbukti bekerja di jalur pengujian.
+
+Pengecekan tipe numerik memakai regex yang dianchor di awal string. Ini mencegah `INTERVAL` lolos sebagai `INT`, dan tetap menerima `DECIMAL(10,2)` lewat prefix-nya.
+
+Batasan: kolom angka yang seluruhnya kosong di CSV terdeteksi sebagai `VARCHAR` oleh DuckDB dan ditolak sebagai non-numerik.
+
+## Build baseline
+
+Fase 0: JS index 414.31 kB (gzip 113.66 kB). Setelah Fase 1: JS index 423.76 kB (gzip 115.95 kB). Tiga bundle DuckDB `.wasm` totalnya sekitar 107 MB tanpa gzip. Impor `@fontsource` memuat semua subset font (latin, latin-ext, cyrillic, greek, vietnamese). Pembatasan ke subset latin akan dipertimbangkan jika ukuran terasa berat, dan perubahannya dicatat di sini.
+
+## Rute showcase
+
+Halaman showcase komponen memakai query `?showcase`, bukan rute `/showcase` seperti di workflow. Dipilih agar tidak perlu router di Fase 1.
