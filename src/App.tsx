@@ -133,6 +133,8 @@ export default function App() {
 
 function CsvSpikeTest() {
   const [status, setStatus] = useState('Pilih file CSV')
+  const [fileName, setFileName] = useState('no_file.csv')
+  const [activeTab, setActiveTab] = useState<TopBarTab>('table')
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState<{ rows: number; version: number } | null>(
     null,
@@ -141,6 +143,7 @@ function CsvSpikeTest() {
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    setFileName(file.name)
     setLoading(true)
     setStatus('Memuat...')
     try {
@@ -155,24 +158,35 @@ function CsvSpikeTest() {
   }
 
   return (
-    <main className="min-h-screen bg-canvas p-6 font-sans text-ink">
-      <input
-        type="file"
-        accept=".csv"
-        onChange={handleFile}
-        className="font-mono text-sm"
+    <div className="min-h-screen bg-canvas font-sans text-ink flex flex-col">
+      <TopBar
+        fileName={fileName}
+        healthScore={null}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
       />
-      <p className="mt-4 font-mono text-sm text-muted">{status}</p>
-      {(loading || loaded) && (
-        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          {loaded ? <AuditPanel version={loaded.version} /> : <div />}
-          {loading ? (
-            <TableSkeleton />
-          ) : (
-            loaded && <DataTable rowCount={loaded.rows} version={loaded.version} />
-          )}
-        </div>
-      )}
-    </main>
+
+      <main className="w-full pt-20 pb-12 px-6 flex-1">
+        <input
+          type="file"
+          accept=".csv"
+          onChange={handleFile}
+          className="font-mono text-sm"
+        />
+        <p className="mt-4 font-mono text-sm text-muted">{status}</p>
+        {(loading || loaded) && (
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            {loaded ? <AuditPanel version={loaded.version} /> : <div />}
+            {loading ? (
+              <TableSkeleton />
+            ) : (
+              loaded && <DataTable rowCount={loaded.rows} version={loaded.version} />
+            )}
+          </div>
+        )}
+      </main>
+
+      <Footer />
+    </div>
   )
 }

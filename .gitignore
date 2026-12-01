@@ -25,3 +25,4 @@ dist-ssr
 
 *.csv
 !tests/**/*.csv
+_stitch_reference/
