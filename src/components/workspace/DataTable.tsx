@@ -8,7 +8,18 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { fetchPage } from '../../engine/fetch'
 import { getConnection } from '../../engine/session'
+import { NUMERIC_TYPE_PATTERN, TEXT_TYPE_PATTERN } from '../../engine/types'
 import { TableSkeleton } from './TableSkeleton'
+
+const DATE_TYPE_PATTERN = /^(DATE|TIMESTAMP)/
+
+function formatColumnType(duckdbType: string): string {
+  const upper = duckdbType.toUpperCase().trim()
+  if (NUMERIC_TYPE_PATTERN.test(upper)) return 'NUMBER'
+  if (TEXT_TYPE_PATTERN.test(upper)) return 'TEXT'
+  if (DATE_TYPE_PATTERN.test(upper)) return 'DATE'
+  return upper
+}
 
 export interface DataTableProps {
   rowCount: number
@@ -137,12 +148,12 @@ export function DataTable({
         id: col.name,
         accessorFn: (row) => row[col.name],
         header: () => (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
             <span className="truncate font-mono text-xs font-bold text-ink">
               {col.name}
             </span>
-            <span className="shrink-0 font-mono text-[10px] uppercase text-muted">
-              {col.type}
+            <span className="font-mono text-[10px] leading-none uppercase text-muted">
+              {formatColumnType(col.type)}
             </span>
           </div>
         ),

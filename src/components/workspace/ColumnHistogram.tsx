@@ -47,7 +47,7 @@ export function ColumnHistogram({
 
   return (
     <div
-      className="mt-2 flex h-10 items-end gap-0.5 border-b border-ink/30 pt-1"
+      className="mt-3 flex h-[40px] items-end gap-[3px] border-t border-ink/20 pt-2.5"
       aria-label={`Histogram for ${column}`}
     >
       {bins.map((b) => {

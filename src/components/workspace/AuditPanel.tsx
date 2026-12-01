@@ -42,14 +42,14 @@ export function AuditPanel({
   }, [tableName, version])
 
   return (
-    <aside className="border-2 border-ink bg-surface p-4 shadow-hard">
-      <div className="flex items-start justify-between gap-2 border-b-2 border-ink pb-3">
+    <aside className="w-[300px] shrink-0 border-[1.5px] border-ink bg-surface p-4">
+      <div className="mb-3.5 flex items-start justify-between gap-2 border-b-[1.5px] border-ink pb-3">
         <div>
-          <h2 className="font-sans text-sm font-extrabold uppercase tracking-tight text-ink">
+          <h2 className="font-sans text-[16px] leading-5 font-black uppercase tracking-wider text-ink">
             DATA HEALTH AUDIT
           </h2>
           {result && (
-            <p className="mt-1 font-mono text-xs text-muted">
+            <p className="mt-1 font-mono text-[11px] leading-4 font-medium uppercase tracking-wide text-muted">
               {result.rowCount.toLocaleString()} ROWS · {result.columnCount} COLUMNS
             </p>
           )}
@@ -72,7 +72,7 @@ export function AuditPanel({
       )}
 
       {result && (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           {result.columns
             .filter((col) => col.emptyCount > 0)
             .map((col) => {
@@ -84,7 +84,7 @@ export function AuditPanel({
               )
 
               return (
-                <Card key={col.name} className="p-3">
+                <Card key={col.name} className="p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-mono text-xs font-bold text-ink">
                       {col.name}
@@ -110,7 +110,7 @@ export function AuditPanel({
             })}
 
           {result.duplicateRows > 0 && (
-            <Card className="p-3">
+            <Card className="p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-xs font-bold text-ink">
                   DUPLICATE ROWS
