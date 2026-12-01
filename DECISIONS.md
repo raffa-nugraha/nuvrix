@@ -105,3 +105,7 @@ Baseline bundle Fase 4: JS index 672.56 kB (gzip 191.81 kB), naik dari 589.71 kB
 ## Batasan pengelompokan varian
 
 Pengelompokan hanya memakai LOWER, TRIM, dan spasi ganda. Singkatan seperti JAKPUS untuk Jakarta Pusat tidak dikenali dan tidak masuk grup. Pengguna bisa mengetiknya sebagai target secara manual. Ini bagian dari keputusan tanpa fuzzy matching di v1.
+
+## Pembentukan cluster varian (v1)
+
+Cluster varian dibentuk otomatis dengan kunci LOWER, TRIM, dan spasi ganda dirapikan. User memilih kolom teks dan menentukan nama standar lewat kolom 'Standardize to'. Tidak ada fuzzy matching dan singkatan seperti JAKPUS tidak masuk cluster. Pemilihan manual nilai untuk digabung (opsi B) dicatat sebagai kandidat v2.

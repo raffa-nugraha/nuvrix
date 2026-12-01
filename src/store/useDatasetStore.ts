@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { applyFix, type CleanAction } from '../engine/clean'
+import { loadCsv } from '../engine/db'
 import { replaySteps, type CleanStep } from '../engine/replay'
+import { generateSampleCsv } from '../engine/sampleGenerator'
 import { getConnection } from '../engine/session'
 import { applyMapping, type VariantMapping } from '../engine/variants'
 
@@ -19,6 +21,7 @@ export interface DatasetState {
   setFile: (file: File, rowCount?: number) => void
   setLoadSuccess: (rowCount: number) => void
   setLoadError: (error: string | null) => void
+  loadSample: () => Promise<void>
   clearFile: () => Promise<void>
   openDrawer: (column: string, type?: DrawerColumnType) => void
   closeDrawer: () => void
@@ -69,6 +72,22 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       drawerColumn: null,
       drawerType: null,
     }),
+
+  loadSample: async () => {
+    try {
+      const csv = generateSampleCsv()
+      const sampleFile = new File(
+        [csv],
+        'sample_jakarta_air_quality_synthetic.csv',
+        { type: 'text/csv' },
+      )
+      get().setFile(sampleFile)
+      const { rows } = await loadCsv(sampleFile)
+      get().setLoadSuccess(rows)
+    } catch (err) {
+      get().setLoadError(`Failed to load sample CSV: ${String(err)}`)
+    }
+  },
 
   clearFile: async () => {
     set((state) => ({

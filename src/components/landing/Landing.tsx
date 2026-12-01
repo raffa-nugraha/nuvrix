@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useDatasetStore } from '../../store/useDatasetStore'
 import { Footer } from '../shared/Footer'
 import { LandingTopBar } from './LandingTopBar'
 
@@ -11,9 +12,12 @@ export interface LandingProps {
 }
 
 export function Landing({ onFile, onSample, externalError = null }: LandingProps) {
+  const loadSample = useDatasetStore((s) => s.loadSample)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const handleSample = onSample ?? (() => void loadSample())
 
   function validateAndEmit(file: File | undefined) {
     if (!file) return
@@ -74,7 +78,7 @@ export function Landing({ onFile, onSample, externalError = null }: LandingProps
 
   return (
     <div className="min-h-screen bg-canvas bg-grid-swiss font-sans text-ink flex flex-col">
-      <LandingTopBar onSample={onSample} />
+      <LandingTopBar onSample={handleSample} />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-8 pt-14 pb-8">
         <div className="flex w-full flex-col">
@@ -138,7 +142,7 @@ export function Landing({ onFile, onSample, externalError = null }: LandingProps
                   </button>
                   <button
                     type="button"
-                    onClick={onSample}
+                    onClick={handleSample}
                     className="border-[1.5px] border-ink bg-surface px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-ink shadow-hard transition-none hover:bg-hover"
                   >
                     LOAD SAMPLE DATA ↗
