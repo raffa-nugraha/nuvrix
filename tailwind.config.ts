@@ -33,6 +33,13 @@ export default {
             boxShadow: {
                 hard: '4px 4px 0 #0A0A0A',
             },
+            backgroundImage: {
+                'grid-swiss':
+                    'linear-gradient(to right, #EBEBEB 1px, transparent 1px), linear-gradient(to bottom, #EBEBEB 1px, transparent 1px)',
+            },
+            backgroundSize: {
+                'grid-swiss': '24px 24px',
+            },
         },
     },
     plugins: [],

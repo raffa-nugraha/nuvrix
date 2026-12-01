@@ -8,6 +8,7 @@ import { Footer } from './components/shared/Footer'
 import { TopBar, type TopBarTab } from './components/shared/TopBar'
 import { NumericDrawer } from './components/drawers/NumericDrawer'
 import { TextDrawer } from './components/drawers/TextDrawer'
+import { Landing } from './components/landing/Landing'
 import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
 import { TableSkeleton } from './components/workspace/TableSkeleton'
@@ -126,9 +127,12 @@ function Showcase() {
 }
 
 export default function App() {
-  const isShowcase = new URLSearchParams(window.location.search).has('showcase')
-  if (isShowcase) {
+  const params = new URLSearchParams(window.location.search)
+  if (params.has('showcase')) {
     return <Showcase />
+  }
+  if (params.has('landing')) {
+    return <Landing onFile={(f) => console.log(f.name)} />
   }
 
   return <CsvSpikeTest />
