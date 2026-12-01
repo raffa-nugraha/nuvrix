@@ -99,8 +99,19 @@ describe('correlation(conn, columns, tableName)', () => {
   it('corr(a, b) = 1, corr(a, c) = -1, diagonal = 1, dan matriks simetris', async () => {
     const cells = await correlation(conn, ['a', 'b', 'c'], 'corr_small')
 
-    // 3 kolom -> 3 x 3 = 9 pasangan
+    // 3 kolom -> 3 x 3 = 9 pasangan dalam urutan kolom a, b, c
     expect(cells).toHaveLength(9)
+    expect(cells.map((c) => `${c.x}:${c.y}`)).toEqual([
+      'a:a',
+      'a:b',
+      'a:c',
+      'b:a',
+      'b:b',
+      'b:c',
+      'c:a',
+      'c:b',
+      'c:c',
+    ])
 
     const findCell = (x: string, y: string) =>
       cells.find((cell) => cell.x === x && cell.y === y)

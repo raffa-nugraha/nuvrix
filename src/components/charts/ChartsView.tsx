@@ -7,6 +7,7 @@ import {
 import { getConnection } from '../../engine/session'
 import { NUMERIC_TYPE_PATTERN, TEXT_TYPE_PATTERN } from '../../engine/types'
 import { useDatasetStore } from '../../store/useDatasetStore'
+import { CorrelationMatrix } from './CorrelationMatrix'
 import { CHART_COLORS, echarts } from './echartsSetup'
 
 type ChartType = 'bar' | 'line'
@@ -370,52 +371,56 @@ export function ChartsView() {
 
       {/* Right Chart Area */}
       <section className="flex flex-1 flex-col p-6">
-        <div className="flex flex-1 flex-col border-[1.5px] border-ink bg-surface shadow-hard">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-ink bg-surface p-4">
-            <div className="flex items-center gap-2">
-              <span className="h-3 w-3 border-[1.5px] border-ink bg-accent" />
-              <h2 className="font-sans text-base font-bold uppercase tracking-tight text-ink">
-                {xColumn && yColumn
-                  ? `${agg.toUpperCase()} ${yColumn} BY ${xColumn}`
-                  : 'CHART PREVIEW'}
-              </h2>
+        <div className="grid flex-1 grid-cols-1 items-stretch gap-6 xl:grid-cols-2">
+          <div className="flex flex-1 flex-col border-[1.5px] border-ink bg-surface shadow-hard">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-ink bg-surface p-4">
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 border-[1.5px] border-ink bg-accent" />
+                <h2 className="font-sans text-base font-bold uppercase tracking-tight text-ink">
+                  {xColumn && yColumn
+                    ? `${agg.toUpperCase()} ${yColumn} BY ${xColumn}`
+                    : 'CHART PREVIEW'}
+                </h2>
+              </div>
+              <span className="border-[1.5px] border-ink bg-hover px-2 py-0.5 font-mono text-[11px] font-bold text-ink">
+                N = {rowCount.toLocaleString()}
+              </span>
             </div>
-            <span className="border-[1.5px] border-ink bg-hover px-2 py-0.5 font-mono text-[11px] font-bold text-ink">
-              N = {rowCount.toLocaleString()}
-            </span>
-          </div>
 
-          <div className="relative flex flex-1 items-center justify-center p-4">
-            <div
-              ref={chartContainerRef}
-              className="h-[420px] w-full"
-              aria-label="Aggregated data chart"
-            />
+            <div className="relative flex flex-1 items-center justify-center p-4">
+              <div
+                ref={chartContainerRef}
+                className="h-[420px] w-full"
+                aria-label="Aggregated data chart"
+              />
 
-            {chartError && (
-              <div className="absolute inset-0 flex items-center justify-center bg-surface p-4">
-                <div className="max-w-md border-[1.5px] border-ink bg-alert-tint p-4 text-center font-mono text-xs font-semibold text-alert">
-                  {chartError}
+              {chartError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-surface p-4">
+                  <div className="max-w-md border-[1.5px] border-ink bg-alert-tint p-4 text-center font-mono text-xs font-semibold text-alert">
+                    {chartError}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {!chartError && !loadingChart && data.length === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center bg-surface p-4">
-                <p className="font-mono text-xs text-muted">
-                  Select X-axis and Y-axis columns, then click UPDATE CHART ↗.
-                </p>
-              </div>
-            )}
+              {!chartError && !loadingChart && data.length === 0 && (
+                <div className="absolute inset-0 flex items-center justify-center bg-surface p-4">
+                  <p className="font-mono text-xs text-muted">
+                    Select X-axis and Y-axis columns, then click UPDATE CHART ↗.
+                  </p>
+                </div>
+              )}
 
-            {loadingChart && (
-              <div className="absolute inset-0 flex items-center justify-center bg-surface/80 p-4">
-                <p className="font-mono text-xs text-muted">
-                  Menghitung agregasi...
-                </p>
-              </div>
-            )}
+              {loadingChart && (
+                <div className="absolute inset-0 flex items-center justify-center bg-surface/80 p-4">
+                  <p className="font-mono text-xs text-muted">
+                    Menghitung agregasi...
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
+
+          <CorrelationMatrix />
         </div>
       </section>
     </div>
