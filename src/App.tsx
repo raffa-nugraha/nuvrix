@@ -6,9 +6,11 @@ import { Card } from './components/shared/Card'
 import { Dialog } from './components/shared/Dialog'
 import { Footer } from './components/shared/Footer'
 import { TopBar, type TopBarTab } from './components/shared/TopBar'
+import { NumericDrawer } from './components/drawers/NumericDrawer'
 import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
 import { TableSkeleton } from './components/workspace/TableSkeleton'
+import { useDatasetStore } from './store/useDatasetStore'
 
 function Showcase() {
   const [activeTab, setActiveTab] = useState<TopBarTab>('table')
@@ -133,23 +135,26 @@ export default function App() {
 
 function CsvSpikeTest() {
   const [status, setStatus] = useState('Pilih file CSV')
-  const [fileName, setFileName] = useState('no_file.csv')
   const [activeTab, setActiveTab] = useState<TopBarTab>('table')
   const [loading, setLoading] = useState(false)
-  const [loaded, setLoaded] = useState<{ rows: number; version: number } | null>(
-    null,
-  )
+
+  const file = useDatasetStore((s) => s.file)
+  const rowCount = useDatasetStore((s) => s.rowCount)
+  const revision = useDatasetStore((s) => s.revision)
+  const steps = useDatasetStore((s) => s.steps)
+  const busy = useDatasetStore((s) => s.busy)
+  const setFile = useDatasetStore((s) => s.setFile)
+  const undo = useDatasetStore((s) => s.undo)
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setFileName(file.name)
+    const selected = e.target.files?.[0]
+    if (!selected) return
     setLoading(true)
     setStatus('Memuat...')
     try {
-      const { rows, ms } = await loadCsv(file)
+      const { rows, ms } = await loadCsv(selected)
       setStatus(`${rows.toLocaleString()} baris, dimuat dalam ${ms} ms`)
-      setLoaded((prev) => ({ rows, version: (prev?.version ?? 0) + 1 }))
+      setFile(selected, rows)
     } catch (err) {
       setStatus(`Gagal: ${String(err)}`)
     } finally {
@@ -160,10 +165,13 @@ function CsvSpikeTest() {
   return (
     <div className="min-h-screen bg-canvas font-sans text-ink flex flex-col">
       <TopBar
-        fileName={fileName}
+        fileName={file?.name ?? 'no_file.csv'}
         healthScore={null}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        canUndo={steps.length > 0 && !busy}
+        canRedo={false}
+        onUndo={() => void undo()}
       />
 
       <main className="w-full pt-20 pb-12 px-6 flex-1">
@@ -174,18 +182,19 @@ function CsvSpikeTest() {
           className="font-mono text-sm"
         />
         <p className="mt-4 font-mono text-sm text-muted">{status}</p>
-        {(loading || loaded) && (
+        {(loading || file) && (
           <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-            {loaded ? <AuditPanel version={loaded.version} /> : <div />}
+            {file ? <AuditPanel version={revision} /> : <div />}
             {loading ? (
               <TableSkeleton />
             ) : (
-              loaded && <DataTable rowCount={loaded.rows} version={loaded.version} />
+              file && <DataTable rowCount={rowCount} version={revision} />
             )}
           </div>
         )}
       </main>
 
+      <NumericDrawer />
       <Footer />
     </div>
   )

@@ -7,9 +7,12 @@ export interface DatasetState {
   file: File | null
   steps: CleanStep[]
   rowCount: number
-  version: number
+  revision: number
   busy: boolean
+  drawerColumn: string | null
   setFile: (file: File, rowCount: number) => void
+  openDrawer: (column: string) => void
+  closeDrawer: () => void
   apply: (column: string, action: CleanAction) => Promise<void>
   undo: () => Promise<void>
   reset: () => Promise<void>
@@ -19,16 +22,22 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   file: null,
   steps: [],
   rowCount: 0,
-  version: 0,
+  revision: 0,
   busy: false,
+  drawerColumn: null,
 
   setFile: (file, rowCount) =>
     set((state) => ({
       file,
       steps: [],
       rowCount,
-      version: state.version + 1,
+      drawerColumn: null,
+      revision: state.revision + 1,
     })),
+
+  openDrawer: (column) => set({ drawerColumn: column }),
+
+  closeDrawer: () => set({ drawerColumn: null }),
 
   apply: async (column, action) => {
     const { file, steps } = get()
@@ -42,7 +51,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       set((state) => ({
         steps: [...steps, { column, action }],
         rowCount,
-        version: state.version + 1,
+        revision: state.revision + 1,
       }))
     } finally {
       set({ busy: false })
@@ -60,7 +69,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       set((state) => ({
         steps: nextSteps,
         rowCount,
-        version: state.version + 1,
+        revision: state.revision + 1,
       }))
     } finally {
       set({ busy: false })
@@ -77,7 +86,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       set((state) => ({
         steps: [],
         rowCount,
-        version: state.version + 1,
+        revision: state.revision + 1,
       }))
     } finally {
       set({ busy: false })

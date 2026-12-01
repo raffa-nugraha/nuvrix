@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { audit, type AuditResult } from '../../engine/audit'
 import { getConnection } from '../../engine/session'
 import { NUMERIC_TYPE_PATTERN } from '../../engine/types'
+import { useDatasetStore } from '../../store/useDatasetStore'
 import { Badge } from '../shared/Badge'
 import { Card } from '../shared/Card'
 import { ColumnHistogram } from './ColumnHistogram'
@@ -15,6 +16,8 @@ export function AuditPanel({
   tableName = 'dataset',
   version = 0,
 }: AuditPanelProps) {
+  const revision = useDatasetStore((s) => s.revision)
+  const openDrawer = useDatasetStore((s) => s.openDrawer)
   const [result, setResult] = useState<AuditResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -39,7 +42,7 @@ export function AuditPanel({
     return () => {
       cancelled = true
     }
-  }, [tableName, version])
+  }, [tableName, version, revision])
 
   return (
     <aside className="w-[300px] shrink-0 border-[1.5px] border-ink bg-surface p-4">
@@ -84,7 +87,12 @@ export function AuditPanel({
               )
 
               return (
-                <Card key={col.name} className="p-3.5">
+                <button
+                  key={col.name}
+                  type="button"
+                  onClick={() => openDrawer(col.name)}
+                  className="w-full cursor-pointer border-[1.5px] border-ink bg-surface p-3.5 text-left transition-none hover:bg-canvas"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-mono text-xs font-bold text-ink">
                       {col.name}
@@ -98,14 +106,14 @@ export function AuditPanel({
                     <ColumnHistogram
                       column={col.name}
                       tableName={tableName}
-                      version={version}
+                      version={revision}
                     />
                   )}
 
                   <p className="mt-2 font-mono text-xs text-muted">
                     {col.emptyCount.toLocaleString()} empty cells
                   </p>
-                </Card>
+                </button>
               )
             })}
 
