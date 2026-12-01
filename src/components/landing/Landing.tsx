@@ -7,9 +7,10 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024
 export interface LandingProps {
   onFile: (file: File) => void
   onSample?: () => void
+  externalError?: string | null
 }
 
-export function Landing({ onFile, onSample }: LandingProps) {
+export function Landing({ onFile, onSample, externalError = null }: LandingProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -150,12 +151,12 @@ export function Landing({ onFile, onSample }: LandingProps) {
               </div>
             </div>
 
-            {error && (
+            {(error || externalError) && (
               <p
                 role="alert"
                 className="mt-3 text-center font-mono text-xs font-semibold text-alert"
               >
-                {error}
+                {error ?? externalError}
               </p>
             )}
           </section>

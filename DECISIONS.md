@@ -88,6 +88,14 @@ Token tambahan hover (#EEEEEE) ditambahkan untuk latar hover pada top bar. Stitc
 
 Kelas Stitch dipetakan ke token PRD. surface-container-low (#F3F3F3) dipetakan ke canvas (#FAFAFA). outline (#747878) dipetakan ke muted (#64748B). Spacing Stitch (space-md, space-sm) dipetakan ke px-4 dan px-2. Bayangan kustom neo-shadow dipetakan ke shadow-hard. Latar grid (bg-grid-swiss) ditunda ke fase layout.
 
+## Bayangan tombol Landing (S1)
+
+Pada HTML Stitch S1 (`_stitch_reference/s1-landing.html`), beberapa tombol memakai bayangan `3px` dan sebagian lainnya `4px` (serta badge `2px`). Untuk konsistensi dengan token PRD, seluruh bayangan di komponen Landing diseragamkan memakai `shadow-hard` (`4px 4px 0 #0A0A0A`).
+
+## Kontrol Undo & Reset di TopBar (tanpa Redo)
+
+HTML Stitch S2 menampilkan pasangan tombol `UNDO` dan `REDO`. Sesuai PRD F8, fitur yang wajib adalah `Undo` dan `Reset` ke data asli (bukan `Redo`). Karena itu tombol `REDO` disembunyikan dari `TopBar` dan diganti dengan tombol `RESET` di sebelah `UNDO`.
+
 ## Fase 4: drawer numerik
 
 Opsi 'Fill with a custom number' dari Stitch tidak dibuat, karena PRD F5 hanya mengizinkan median dan rata-rata. Subteks dan angka ringkasan dihitung dari previewFix, bukan dari contoh statis Stitch.

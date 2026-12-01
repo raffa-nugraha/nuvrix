@@ -7,9 +7,9 @@ export interface TopBarProps {
   onTabChange?: (tab: TopBarTab) => void
   onNewFile?: () => void
   onUndo?: () => void
-  onRedo?: () => void
+  onReset?: () => void
   canUndo?: boolean
-  canRedo?: boolean
+  canReset?: boolean
   onGetRecipe?: () => void
   onExport?: () => void
 }
@@ -22,9 +22,9 @@ export function TopBar({
   onTabChange,
   onNewFile,
   onUndo,
-  onRedo,
+  onReset,
   canUndo = true,
-  canRedo = true,
+  canReset = true,
   onGetRecipe,
   onExport,
 }: TopBarProps) {
@@ -93,12 +93,12 @@ export function TopBar({
             </button>
             <button
               className="h-full px-2 font-mono text-[11px] leading-[14px] tracking-[0.04em] font-medium uppercase bg-surface text-ink hover:bg-hover disabled:opacity-40 disabled:pointer-events-none transition-none flex items-center"
-              title="Redo"
+              title="Reset to original data"
               type="button"
-              disabled={!canRedo}
-              onClick={onRedo}
+              disabled={!canReset}
+              onClick={onReset}
             >
-              REDO
+              RESET
             </button>
           </div>
         </div>

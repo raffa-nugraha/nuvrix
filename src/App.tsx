@@ -131,72 +131,69 @@ export default function App() {
   if (params.has('showcase')) {
     return <Showcase />
   }
-  if (params.has('landing')) {
-    return <Landing onFile={(f) => console.log(f.name)} />
-  }
 
-  return <CsvSpikeTest />
+  return <NuvrixApp />
 }
 
-function CsvSpikeTest() {
-  const [status, setStatus] = useState('Pilih file CSV')
+function NuvrixApp() {
   const [activeTab, setActiveTab] = useState<TopBarTab>('table')
-  const [loading, setLoading] = useState(false)
 
   const file = useDatasetStore((s) => s.file)
   const rowCount = useDatasetStore((s) => s.rowCount)
   const revision = useDatasetStore((s) => s.revision)
+  const loading = useDatasetStore((s) => s.loading)
+  const loadError = useDatasetStore((s) => s.loadError)
   const steps = useDatasetStore((s) => s.steps)
   const busy = useDatasetStore((s) => s.busy)
   const setFile = useDatasetStore((s) => s.setFile)
+  const setLoadSuccess = useDatasetStore((s) => s.setLoadSuccess)
+  const setLoadError = useDatasetStore((s) => s.setLoadError)
+  const clearFile = useDatasetStore((s) => s.clearFile)
   const undo = useDatasetStore((s) => s.undo)
+  const reset = useDatasetStore((s) => s.reset)
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const selected = e.target.files?.[0]
-    if (!selected) return
-    setLoading(true)
-    setStatus('Memuat...')
+  async function handleFile(selected: File) {
+    setFile(selected)
     try {
-      const { rows, ms } = await loadCsv(selected)
-      setStatus(`${rows.toLocaleString()} baris, dimuat dalam ${ms} ms`)
-      setFile(selected, rows)
+      const { rows } = await loadCsv(selected)
+      setLoadSuccess(rows)
     } catch (err) {
-      setStatus(`Gagal: ${String(err)}`)
-    } finally {
-      setLoading(false)
+      setLoadError(`Failed to load CSV: ${String(err)}`)
     }
+  }
+
+  if (!file) {
+    return (
+      <Landing
+        onFile={(f) => void handleFile(f)}
+        externalError={loadError}
+      />
+    )
   }
 
   return (
     <div className="min-h-screen bg-canvas font-sans text-ink flex flex-col">
       <TopBar
-        fileName={file?.name ?? 'no_file.csv'}
+        fileName={file.name}
         healthScore={null}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        onNewFile={() => void clearFile()}
         canUndo={steps.length > 0 && !busy}
-        canRedo={false}
+        canReset={steps.length > 0 && !busy}
         onUndo={() => void undo()}
+        onReset={() => void reset()}
       />
 
       <main className="w-full pt-20 pb-12 px-6 flex-1">
-        <input
-          type="file"
-          accept=".csv"
-          onChange={handleFile}
-          className="font-mono text-sm"
-        />
-        <p className="mt-4 font-mono text-sm text-muted">{status}</p>
-        {(loading || file) && (
-          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-            {file ? <AuditPanel version={revision} /> : <div />}
-            {loading ? (
-              <TableSkeleton />
-            ) : (
-              file && <DataTable rowCount={rowCount} version={revision} />
-            )}
-          </div>
-        )}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+          {loading ? <div /> : <AuditPanel version={revision} />}
+          {loading ? (
+            <TableSkeleton />
+          ) : (
+            <DataTable rowCount={rowCount} version={revision} />
+          )}
+        </div>
       </main>
 
       <NumericDrawer />

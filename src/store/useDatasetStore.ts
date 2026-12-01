@@ -11,10 +11,15 @@ export interface DatasetState {
   steps: CleanStep[]
   rowCount: number
   revision: number
+  loading: boolean
+  loadError: string | null
   busy: boolean
   drawerColumn: string | null
   drawerType: DrawerColumnType | null
-  setFile: (file: File, rowCount: number) => void
+  setFile: (file: File, rowCount?: number) => void
+  setLoadSuccess: (rowCount: number) => void
+  setLoadError: (error: string | null) => void
+  clearFile: () => Promise<void>
   openDrawer: (column: string, type?: DrawerColumnType) => void
   closeDrawer: () => void
   apply: (column: string, action: CleanAction) => Promise<void>
@@ -28,19 +33,61 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   steps: [],
   rowCount: 0,
   revision: 0,
+  loading: false,
+  loadError: null,
   busy: false,
   drawerColumn: null,
   drawerType: null,
 
-  setFile: (file, rowCount) =>
+  setFile: (file, rowCount = 0) =>
     set((state) => ({
       file,
       steps: [],
       rowCount,
+      loading: rowCount === 0,
+      loadError: null,
       drawerColumn: null,
       drawerType: null,
       revision: state.revision + 1,
     })),
+
+  setLoadSuccess: (rowCount) =>
+    set((state) => ({
+      rowCount,
+      loading: false,
+      loadError: null,
+      revision: state.revision + 1,
+    })),
+
+  setLoadError: (error) =>
+    set({
+      file: null,
+      steps: [],
+      rowCount: 0,
+      loading: false,
+      loadError: error,
+      drawerColumn: null,
+      drawerType: null,
+    }),
+
+  clearFile: async () => {
+    set((state) => ({
+      file: null,
+      steps: [],
+      rowCount: 0,
+      loading: false,
+      loadError: null,
+      drawerColumn: null,
+      drawerType: null,
+      revision: state.revision + 1,
+    }))
+    try {
+      const conn = await getConnection()
+      await conn.query(`DROP TABLE IF EXISTS dataset`)
+    } catch {
+      // Ignore if DuckDB has not been initialized yet.
+    }
+  },
 
   openDrawer: (column, type = 'numeric') =>
     set({ drawerColumn: column, drawerType: type }),
