@@ -1,0 +1,153 @@
+import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
+import { TEXT_TYPE_PATTERN } from './types'
+
+export interface VariantValue {
+  raw: string
+  count: number
+}
+
+export interface VariantGroup {
+  key: string
+  values: VariantValue[]
+  suggested: string
+}
+
+export interface VariantMapping {
+  from: string
+  to: string
+}
+
+function quoteIdent(ident: string): string {
+  return `"${ident.replace(/"/g, '""')}"`
+}
+
+function escapeSqlString(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`
+}
+
+async function assertTextColumn(
+  conn: AsyncDuckDBConnection,
+  column: string,
+  tableName: string,
+  fnName: string,
+): Promise<void> {
+  const tableIdent = quoteIdent(tableName)
+  const descResult = await conn.query(`DESCRIBE ${tableIdent}`)
+  const schema = descResult.toArray() as Array<{
+    column_name: string
+    column_type: string
+  }>
+  const colMeta = schema.find((r) => String(r.column_name) === column)
+  if (!colMeta) {
+    throw new Error(
+      `${fnName}: column "${column}" not found in table "${tableName}"`,
+    )
+  }
+  const colType = String(colMeta.column_type).toUpperCase()
+  if (!TEXT_TYPE_PATTERN.test(colType)) {
+    throw new Error(
+      `${fnName}: column "${column}" must be a text/string type (got ${colMeta.column_type}).`,
+    )
+  }
+}
+
+/**
+ * Groups non-null values in a text column by normalized key
+ * (`LOWER(TRIM(col))` with consecutive whitespace collapsed to a single space).
+ * Only groups with more than one distinct raw value are returned.
+ * `suggested` is the most frequent raw value (alphabetical tie-break).
+ */
+export async function groupVariants(
+  conn: AsyncDuckDBConnection,
+  column: string,
+  tableName = 'dataset',
+): Promise<VariantGroup[]> {
+  await assertTextColumn(conn, column, tableName, 'groupVariants')
+
+  const colIdent = quoteIdent(column)
+  const tableIdent = quoteIdent(tableName)
+
+  const res = await conn.query(
+    `SELECT
+      regexp_replace(LOWER(TRIM(${colIdent})), '\\s+', ' ', 'g') AS norm_key,
+      ${colIdent} AS raw_val,
+      COUNT(*) AS cnt
+    FROM ${tableIdent}
+    WHERE ${colIdent} IS NOT NULL
+    GROUP BY norm_key, raw_val
+    ORDER BY norm_key ASC, cnt DESC, raw_val ASC`,
+  )
+
+  const grouped = new Map<string, VariantValue[]>()
+  for (const row of res.toArray()) {
+    const r = row as { norm_key: unknown; raw_val: unknown; cnt: unknown }
+    const key = String(r.norm_key)
+    const raw = String(r.raw_val)
+    const count = Number(r.cnt)
+    const list = grouped.get(key)
+    if (list) {
+      list.push({ raw, count })
+    } else {
+      grouped.set(key, [{ raw, count }])
+    }
+  }
+
+  const result: VariantGroup[] = []
+  for (const [key, values] of grouped.entries()) {
+    if (values.length > 1) {
+      result.push({
+        key,
+        values,
+        suggested: values[0].raw,
+      })
+    }
+  }
+
+  return result
+}
+
+/**
+ * Applies exact string replacements on a text column using SQL
+ * `UPDATE ... SET col = CASE WHEN ... END WHERE col IN (...)`.
+ * NULL values are never modified. Returns the number of cells changed.
+ */
+export async function applyMapping(
+  conn: AsyncDuckDBConnection,
+  column: string,
+  mapping: VariantMapping[],
+  tableName = 'dataset',
+): Promise<number> {
+  await assertTextColumn(conn, column, tableName, 'applyMapping')
+
+  const effective = mapping.filter((m) => m.from !== m.to)
+  if (effective.length === 0) {
+    return 0
+  }
+
+  const colIdent = quoteIdent(column)
+  const tableIdent = quoteIdent(tableName)
+
+  const fromLiterals = effective.map((m) => escapeSqlString(m.from)).join(', ')
+  const whenClauses = effective
+    .map(
+      (m) =>
+        `WHEN ${escapeSqlString(m.from)} THEN ${escapeSqlString(m.to)}`,
+    )
+    .join(' ')
+
+  const countRes = await conn.query(
+    `SELECT COUNT(*) AS cnt FROM ${tableIdent} WHERE ${colIdent} IN (${fromLiterals})`,
+  )
+  const changed = Number((countRes.toArray()[0] as { cnt: unknown }).cnt)
+  if (changed === 0) {
+    return 0
+  }
+
+  await conn.query(
+    `UPDATE ${tableIdent}
+     SET ${colIdent} = CASE ${colIdent} ${whenClauses} ELSE ${colIdent} END
+     WHERE ${colIdent} IN (${fromLiterals})`,
+  )
+
+  return changed
+}
