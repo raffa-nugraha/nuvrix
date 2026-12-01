@@ -70,3 +70,12 @@ groupAggregate menolak lebih dari 50 kategori, dan correlation menolak lebih dar
 DataTable memakai TanStack Table dan TanStack Virtual. oxlint menampilkan 1 warning 'incompatible-library' pada useVirtualizer. Ini perilaku library, bukan bug: React Compiler melewati hook tersebut. Warning diterima dan tidak diubah.
 
 Baseline bundle Fase 3: JS index 581.80 kB (gzip 158.65 kB), naik dari 423.76 kB di Fase 1. Kenaikan berasal dari TanStack Table dan Virtual.
+
+
+## Uji scroll manual (Fase 3)
+
+Dataset `test-500k.csv` (500.000 baris, data sintetis) dimuat di browser, lalu tabel di-scroll secara manual dari atas ke bawah. Hasil pengamatan: scroll terasa lancar dan responsif. Tidak diukur dengan alat, hanya pengamatan langsung.
+
+Spesifikasi pengujian: Intel Core i5-10300H @ 2.50GHz, 16 GB RAM, Chrome 158.0.8127.88, commit 93e124e, tanggal 1 Desember 2026.
+
+Catatan: pengujian ini hanya di satu perangkat dan satu browser. Belum diuji di Firefox, Edge, atau perangkat lain.
