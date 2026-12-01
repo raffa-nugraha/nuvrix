@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react'
+import { audit, type AuditResult } from '../../engine/audit'
+import { getConnection } from '../../engine/session'
+import { NUMERIC_TYPE_PATTERN } from '../../engine/types'
+import { Badge } from '../shared/Badge'
+import { Card } from '../shared/Card'
+import { ColumnHistogram } from './ColumnHistogram'
+
+export interface AuditPanelProps {
+  tableName?: string
+  version?: number | string
+}
+
+export function AuditPanel({
+  tableName = 'dataset',
+  version = 0,
+}: AuditPanelProps) {
+  const [result, setResult] = useState<AuditResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+
+    void (async () => {
+      try {
+        const conn = await getConnection()
+        const auditResult = await audit(conn, tableName)
+        if (!cancelled) {
+          setError(null)
+          setResult(auditResult)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(String(err))
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [tableName, version])
+
+  return (
+    <aside className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex items-start justify-between gap-2 border-b-2 border-ink pb-3">
+        <div>
+          <h2 className="font-sans text-sm font-extrabold uppercase tracking-tight text-ink">
+            DATA HEALTH AUDIT
+          </h2>
+          {result && (
+            <p className="mt-1 font-mono text-xs text-muted">
+              {result.rowCount.toLocaleString()} ROWS · {result.columnCount} COLUMNS
+            </p>
+          )}
+        </div>
+        {result && (
+          <Badge variant={result.healthScore > 80 ? 'accent' : 'alert'}>
+            {result.healthScore}%
+          </Badge>
+        )}
+      </div>
+
+      {error && (
+        <div className="mt-3 border border-ink bg-alert-tint p-3 font-mono text-xs text-alert">
+          {error}
+        </div>
+      )}
+
+      {!result && !error && (
+        <p className="mt-3 font-mono text-xs text-muted">Memindai dataset...</p>
+      )}
+
+      {result && (
+        <div className="mt-4 flex flex-col gap-3">
+          {result.columns
+            .filter((col) => col.emptyCount > 0)
+            .map((col) => {
+              const ratio =
+                result.rowCount > 0 ? col.emptyCount / result.rowCount : 0
+              const isHigh = ratio >= 0.15
+              const isNumeric = NUMERIC_TYPE_PATTERN.test(
+                col.type.toUpperCase(),
+              )
+
+              return (
+                <Card key={col.name} className="p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-xs font-bold text-ink">
+                      {col.name}
+                    </span>
+                    <Badge variant={isHigh ? 'alert' : 'accent'}>
+                      {isHigh ? 'HIGH' : 'MEDIUM'}
+                    </Badge>
+                  </div>
+
+                  {isNumeric && (
+                    <ColumnHistogram
+                      column={col.name}
+                      tableName={tableName}
+                      version={version}
+                    />
+                  )}
+
+                  <p className="mt-2 font-mono text-xs text-muted">
+                    {col.emptyCount.toLocaleString()} empty cells
+                  </p>
+                </Card>
+              )
+            })}
+
+          {result.duplicateRows > 0 && (
+            <Card className="p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-bold text-ink">
+                  DUPLICATE ROWS
+                </span>
+                <Badge variant="muted">LOW</Badge>
+              </div>
+              <p className="mt-2 font-mono text-xs text-muted">
+                {result.duplicateRows.toLocaleString()} duplicate rows
+              </p>
+            </Card>
+          )}
+
+          {result.columns.every((col) => col.emptyCount === 0) &&
+            result.duplicateRows === 0 && (
+              <p className="font-mono text-xs text-muted">
+                No empty cells or duplicate rows detected.
+              </p>
+            )}
+        </div>
+      )}
+    </aside>
+  )
+}

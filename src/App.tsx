@@ -6,6 +6,7 @@ import { Card } from './components/shared/Card'
 import { Dialog } from './components/shared/Dialog'
 import { Footer } from './components/shared/Footer'
 import { TopBar, type TopBarTab } from './components/shared/TopBar'
+import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
 
 function Showcase() {
@@ -158,7 +159,8 @@ function CsvSpikeTest() {
       />
       <p className="mt-4 font-mono text-sm text-muted">{status}</p>
       {loaded && (
-        <div className="mt-6">
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <AuditPanel version={loaded.version} />
           <DataTable rowCount={loaded.rows} version={loaded.version} />
         </div>
       )}
