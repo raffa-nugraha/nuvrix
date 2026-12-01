@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss'
+import { THEME_COLORS } from './src/theme/colors'
 
 export default {
     content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -16,16 +17,7 @@ export default {
             full: '0',
         },
         extend: {
-            colors: {
-                canvas: '#FAFAFA',
-                surface: '#FFFFFF',
-                ink: '#0A0A0A',
-                accent: '#A6FF00',
-                alert: '#FF1E8E',
-                'alert-tint': '#FFE4F1',
-                muted: '#64748B',
-                hover: '#EEEEEE',
-            },
+            colors: THEME_COLORS,
             fontFamily: {
                 sans: ['Inter', 'sans-serif'],
                 mono: ['"JetBrains Mono"', 'monospace'],
