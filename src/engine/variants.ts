@@ -151,3 +151,23 @@ export async function applyMapping(
 
   return changed
 }
+
+/**
+ * Counts how many cells across `groups` have a `raw` value different from
+ * the target string in `targets` (falling back to `group.suggested`).
+ */
+export function countMappingChanges(
+  groups: VariantGroup[],
+  targets: Record<string, string>,
+): number {
+  let total = 0
+  for (const group of groups) {
+    const target = targets[group.key] ?? group.suggested
+    for (const val of group.values) {
+      if (val.raw !== target) {
+        total += val.count
+      }
+    }
+  }
+  return total
+}

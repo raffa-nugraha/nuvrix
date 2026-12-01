@@ -4,6 +4,8 @@ import { replaySteps, type CleanStep } from '../engine/replay'
 import { getConnection } from '../engine/session'
 import { applyMapping, type VariantMapping } from '../engine/variants'
 
+export type DrawerColumnType = 'numeric' | 'text'
+
 export interface DatasetState {
   file: File | null
   steps: CleanStep[]
@@ -11,8 +13,9 @@ export interface DatasetState {
   revision: number
   busy: boolean
   drawerColumn: string | null
+  drawerType: DrawerColumnType | null
   setFile: (file: File, rowCount: number) => void
-  openDrawer: (column: string) => void
+  openDrawer: (column: string, type?: DrawerColumnType) => void
   closeDrawer: () => void
   apply: (column: string, action: CleanAction) => Promise<void>
   applyMap: (column: string, mapping: VariantMapping[]) => Promise<void>
@@ -27,6 +30,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   revision: 0,
   busy: false,
   drawerColumn: null,
+  drawerType: null,
 
   setFile: (file, rowCount) =>
     set((state) => ({
@@ -34,12 +38,14 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       steps: [],
       rowCount,
       drawerColumn: null,
+      drawerType: null,
       revision: state.revision + 1,
     })),
 
-  openDrawer: (column) => set({ drawerColumn: column }),
+  openDrawer: (column, type = 'numeric') =>
+    set({ drawerColumn: column, drawerType: type }),
 
-  closeDrawer: () => set({ drawerColumn: null }),
+  closeDrawer: () => set({ drawerColumn: null, drawerType: null }),
 
   apply: async (column, action) => {
     const { file, steps } = get()

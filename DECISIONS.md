@@ -93,3 +93,7 @@ Kelas Stitch dipetakan ke token PRD. surface-container-low (#F3F3F3) dipetakan k
 Opsi 'Fill with a custom number' dari Stitch tidak dibuat, karena PRD F5 hanya mengizinkan median dan rata-rata. Subteks dan angka ringkasan dihitung dari previewFix, bukan dari contoh statis Stitch.
 
 Baseline bundle Fase 4: JS index 672.56 kB (gzip 191.81 kB), naik dari 589.71 kB. Kenaikan terutama dari GSAP.
+
+## Batasan pengelompokan varian
+
+Pengelompokan hanya memakai LOWER, TRIM, dan spasi ganda. Singkatan seperti JAKPUS untuk Jakarta Pusat tidak dikenali dan tidak masuk grup. Pengguna bisa mengetiknya sebagai target secara manual. Ini bagian dari keputusan tanpa fuzzy matching di v1.

@@ -90,7 +90,9 @@ export function AuditPanel({
                 <button
                   key={col.name}
                   type="button"
-                  onClick={() => openDrawer(col.name)}
+                  onClick={() =>
+                    openDrawer(col.name, isNumeric ? 'numeric' : 'text')
+                  }
                   className="w-full cursor-pointer border-[1.5px] border-ink bg-surface p-3.5 text-left transition-none hover:bg-canvas"
                 >
                   <div className="flex items-center justify-between gap-2">

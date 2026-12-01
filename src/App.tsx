@@ -7,6 +7,7 @@ import { Dialog } from './components/shared/Dialog'
 import { Footer } from './components/shared/Footer'
 import { TopBar, type TopBarTab } from './components/shared/TopBar'
 import { NumericDrawer } from './components/drawers/NumericDrawer'
+import { TextDrawer } from './components/drawers/TextDrawer'
 import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
 import { TableSkeleton } from './components/workspace/TableSkeleton'
@@ -195,6 +196,7 @@ function CsvSpikeTest() {
       </main>
 
       <NumericDrawer />
+      <TextDrawer />
       <Footer />
     </div>
   )

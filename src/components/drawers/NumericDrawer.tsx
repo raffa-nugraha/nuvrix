@@ -67,6 +67,7 @@ function DrawerHistogramBars({
 
 export function NumericDrawer() {
   const drawerColumn = useDatasetStore((s) => s.drawerColumn)
+  const drawerType = useDatasetStore((s) => s.drawerType)
   const closeDrawer = useDatasetStore((s) => s.closeDrawer)
   const apply = useDatasetStore((s) => s.apply)
   const busy = useDatasetStore((s) => s.busy)
@@ -77,17 +78,19 @@ export function NumericDrawer() {
   const [previewError, setPreviewError] = useState<string | null>(null)
   const drawerRef = useRef<HTMLElement>(null)
 
+  const isOpen = drawerColumn !== null && drawerType !== 'text'
+
   useEffect(() => {
-    if (!drawerColumn || !drawerRef.current) return
+    if (!isOpen || !drawerRef.current) return
     gsap.fromTo(
       drawerRef.current,
       { x: 400 },
       { x: 0, duration: 0.35, ease: 'power3.out' },
     )
-  }, [drawerColumn])
+  }, [isOpen, drawerColumn])
 
   useEffect(() => {
-    if (!drawerColumn) return
+    if (!isOpen || !drawerColumn) return
     let cancelled = false
 
     void (async () => {
@@ -108,9 +111,9 @@ export function NumericDrawer() {
     return () => {
       cancelled = true
     }
-  }, [drawerColumn, selectedAction])
+  }, [isOpen, drawerColumn, selectedAction])
 
-  if (!drawerColumn) {
+  if (!isOpen || !drawerColumn) {
     return null
   }
 

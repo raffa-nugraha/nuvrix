@@ -4,7 +4,11 @@ import path from 'node:path'
 import Worker from 'node:worker_threads'
 import * as duckdb from '@duckdb/duckdb-wasm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { applyMapping, groupVariants } from '../../src/engine/variants'
+import {
+  applyMapping,
+  countMappingChanges,
+  groupVariants,
+} from '../../src/engine/variants'
 
 const require = createRequire(import.meta.url)
 
@@ -150,5 +154,39 @@ describe('variants: groupVariants & applyMapping', () => {
       `SELECT "station" FROM dataset WHERE "id" = 9`,
     )
     expect((rowRes.toArray()[0] as { station: unknown }).station).toBe("O'Brien")
+  })
+
+  /*
+   * Perhitungan manual countMappingChanges(groups, targets) pada variants.csv:
+   *   groups dari groupVariants(conn, 'station'):
+   *   1. key 'jakarta pusat':
+   *        - 'Jakarta Pusat' (2)
+   *        - 'jakarta pusat' (1)
+   *        - '  Jakarta  Pusat  ' (1)
+   *      Target 'Jakarta Pusat' -> yang berbeda = 1 + 1 = 2 sel
+   *      Target 'JAKPUS'        -> yang berbeda = 2 + 1 + 1 = 4 sel
+   *   2. key 'jaksel':
+   *        - 'Jaksel' (2)
+   *        - 'jaksel ' (1)
+   *      Target 'Jaksel'        -> yang berbeda = 1 sel
+   *   Total dengan targets { 'jakarta pusat': 'Jakarta Pusat', jaksel: 'Jaksel' } = 2 + 1 = 3 sel
+   *   Total dengan targets { 'jakarta pusat': 'JAKPUS', jaksel: 'Jaksel' }        = 4 + 1 = 5 sel
+   */
+  it('countMappingChanges menghitung jumlah sel yang berbeda dari target sesuai perhitungan manual', async () => {
+    const groups = await groupVariants(conn, 'station')
+
+    expect(
+      countMappingChanges(groups, {
+        'jakarta pusat': 'Jakarta Pusat',
+        jaksel: 'Jaksel',
+      }),
+    ).toBe(3)
+
+    expect(
+      countMappingChanges(groups, {
+        'jakarta pusat': 'JAKPUS',
+        jaksel: 'Jaksel',
+      }),
+    ).toBe(5)
   })
 })
