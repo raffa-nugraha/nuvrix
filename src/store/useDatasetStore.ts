@@ -7,18 +7,21 @@ import { getConnection } from '../engine/session'
 import { applyMapping, type VariantMapping } from '../engine/variants'
 
 export type DrawerColumnType = 'numeric' | 'text'
+export type WorkspaceView = 'table' | 'charts'
 
 export interface DatasetState {
   file: File | null
   steps: CleanStep[]
   rowCount: number
   revision: number
+  view: WorkspaceView
   loading: boolean
   loadError: string | null
   busy: boolean
   drawerColumn: string | null
   drawerType: DrawerColumnType | null
   setFile: (file: File, rowCount?: number) => void
+  setView: (view: WorkspaceView) => void
   setLoadSuccess: (rowCount: number) => void
   setLoadError: (error: string | null) => void
   loadSample: () => Promise<void>
@@ -36,6 +39,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   steps: [],
   rowCount: 0,
   revision: 0,
+  view: 'table',
   loading: false,
   loadError: null,
   busy: false,
@@ -47,12 +51,15 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       file,
       steps: [],
       rowCount,
+      view: 'table',
       loading: rowCount === 0,
       loadError: null,
       drawerColumn: null,
       drawerType: null,
       revision: state.revision + 1,
     })),
+
+  setView: (view) => set({ view }),
 
   setLoadSuccess: (rowCount) =>
     set((state) => ({
@@ -94,6 +101,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       file: null,
       steps: [],
       rowCount: 0,
+      view: 'table',
       loading: false,
       loadError: null,
       drawerColumn: null,

@@ -96,6 +96,10 @@ Pada HTML Stitch S1 (`_stitch_reference/s1-landing.html`), beberapa tombol memak
 
 HTML Stitch S2 menampilkan pasangan tombol `UNDO` dan `REDO`. Sesuai PRD F8, fitur yang wajib adalah `Undo` dan `Reset` ke data asli (bukan `Redo`). Karena itu tombol `REDO` disembunyikan dari `TopBar` dan diganti dengan tombol `RESET` di sebelah `UNDO`.
 
+## Warna ECharts dari token terpusat
+
+ECharts membutuhkan nilai warna string JavaScript (tidak membaca kelas Tailwind secara langsung). Nilai warna token dipusatkan di `src/theme/colors.ts` lalu dipakai bersama oleh `tailwind.config.ts` dan `src/components/charts/echartsSetup.ts`, sehingga tidak ada kode hex di dalam `src/components/`.
+
 ## Fase 4: drawer numerik
 
 Opsi 'Fill with a custom number' dari Stitch tidak dibuat, karena PRD F5 hanya mengizinkan median dan rata-rata. Subteks dan angka ringkasan dihitung dari previewFix, bukan dari contoh statis Stitch.
@@ -109,3 +113,7 @@ Pengelompokan hanya memakai LOWER, TRIM, dan spasi ganda. Singkatan seperti JAKP
 ## Pembentukan cluster varian (v1)
 
 Cluster varian dibentuk otomatis dengan kunci LOWER, TRIM, dan spasi ganda dirapikan. User memilih kolom teks dan menentukan nama standar lewat kolom 'Standardize to'. Tidak ada fuzzy matching dan singkatan seperti JAKPUS tidak masuk cluster. Pemilihan manual nilai untuk digabung (opsi B) dicatat sebagai kandidat v2.
+
+## Baseline bundle Fase 5
+
+Sebelum: JS index 687.98 kB (gzip 195.65 kB), Fase 4. Setelah ECharts dimasukkan langsung tanpa lazy-load: 1,214.44 kB (gzip 373.69 kB). Setelah ChartsView dimuat lazy: JS index 690.43 kB (gzip 196.70 kB), dan ChartsView beserta ECharts di chunk terpisah 525.09 kB (gzip 177.53 kB). Pengguna yang hanya memakai tabel tidak mengunduh ECharts. Chunk ChartsView masih di atas 500 kB, dan ini diterima karena ECharts memang besar meski sudah modular.

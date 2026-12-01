@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { loadCsv } from './engine/db'
 import { Badge } from './components/shared/Badge'
 import { Button } from './components/shared/Button'
@@ -13,6 +13,12 @@ import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
 import { TableSkeleton } from './components/workspace/TableSkeleton'
 import { useDatasetStore } from './store/useDatasetStore'
+
+const ChartsView = lazy(() =>
+  import('./components/charts/ChartsView').then((m) => ({
+    default: m.ChartsView,
+  })),
+)
 
 function Showcase() {
   const [activeTab, setActiveTab] = useState<TopBarTab>('table')
@@ -136,11 +142,11 @@ export default function App() {
 }
 
 function NuvrixApp() {
-  const [activeTab, setActiveTab] = useState<TopBarTab>('table')
-
   const file = useDatasetStore((s) => s.file)
   const rowCount = useDatasetStore((s) => s.rowCount)
   const revision = useDatasetStore((s) => s.revision)
+  const view = useDatasetStore((s) => s.view)
+  const setView = useDatasetStore((s) => s.setView)
   const loading = useDatasetStore((s) => s.loading)
   const loadError = useDatasetStore((s) => s.loadError)
   const steps = useDatasetStore((s) => s.steps)
@@ -176,8 +182,8 @@ function NuvrixApp() {
       <TopBar
         fileName={file.name}
         healthScore={null}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
+        activeTab={view}
+        onTabChange={setView}
         onNewFile={() => void clearFile()}
         canUndo={steps.length > 0 && !busy}
         canReset={steps.length > 0 && !busy}
@@ -185,16 +191,36 @@ function NuvrixApp() {
         onReset={() => void reset()}
       />
 
-      <main className="w-full pt-20 pb-12 px-6 flex-1">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          {loading ? <div /> : <AuditPanel version={revision} />}
+      {view === 'charts' ? (
+        <main className="w-full flex-1 pt-14 pb-8">
           {loading ? (
-            <TableSkeleton />
+            <div className="p-6">
+              <TableSkeleton />
+            </div>
           ) : (
-            <DataTable rowCount={rowCount} version={revision} />
+            <Suspense
+              fallback={
+                <div className="p-6 font-mono text-xs text-muted">
+                  Loading charts…
+                </div>
+              }
+            >
+              <ChartsView />
+            </Suspense>
           )}
-        </div>
-      </main>
+        </main>
+      ) : (
+        <main className="w-full pt-20 pb-12 px-6 flex-1">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            {loading ? <div /> : <AuditPanel version={revision} />}
+            {loading ? (
+              <TableSkeleton />
+            ) : (
+              <DataTable rowCount={rowCount} version={revision} />
+            )}
+          </div>
+        </main>
+      )}
 
       <NumericDrawer />
       <TextDrawer />
