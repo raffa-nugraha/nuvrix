@@ -87,3 +87,9 @@ Token tambahan hover (#EEEEEE) ditambahkan untuk latar hover pada top bar. Stitc
 ## Pemetaan Stitch S3 dan S3B
 
 Kelas Stitch dipetakan ke token PRD. surface-container-low (#F3F3F3) dipetakan ke canvas (#FAFAFA). outline (#747878) dipetakan ke muted (#64748B). Spacing Stitch (space-md, space-sm) dipetakan ke px-4 dan px-2. Bayangan kustom neo-shadow dipetakan ke shadow-hard. Latar grid (bg-grid-swiss) ditunda ke fase layout.
+
+## Fase 4: drawer numerik
+
+Opsi 'Fill with a custom number' dari Stitch tidak dibuat, karena PRD F5 hanya mengizinkan median dan rata-rata. Subteks dan angka ringkasan dihitung dari previewFix, bukan dari contoh statis Stitch.
+
+Baseline bundle Fase 4: JS index 672.56 kB (gzip 191.81 kB), naik dari 589.71 kB. Kenaikan terutama dari GSAP.
