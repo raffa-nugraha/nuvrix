@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { audit, type AuditResult } from '../../engine/audit'
 import { getConnection } from '../../engine/session'
-import { NUMERIC_TYPE_PATTERN } from '../../engine/types'
+import { NUMERIC_TYPE_PATTERN, TEXT_TYPE_PATTERN } from '../../engine/types'
+import { countMappingChanges, groupVariants } from '../../engine/variants'
 import { useDatasetStore } from '../../store/useDatasetStore'
 import { Badge } from '../shared/Badge'
 import { Card } from '../shared/Card'
@@ -12,6 +13,18 @@ export interface AuditPanelProps {
   version?: number | string
 }
 
+interface VariantCardInfo {
+  column: string
+  clusterCount: number
+  affectedCells: number
+}
+
+const MAX_DISTINCT_FOR_VARIANTS = 1000
+
+function quoteIdent(ident: string): string {
+  return `"${ident.replace(/"/g, '""')}"`
+}
+
 export function AuditPanel({
   tableName = 'dataset',
   version = 0,
@@ -19,6 +32,7 @@ export function AuditPanel({
   const revision = useDatasetStore((s) => s.revision)
   const openDrawer = useDatasetStore((s) => s.openDrawer)
   const [result, setResult] = useState<AuditResult | null>(null)
+  const [variantCards, setVariantCards] = useState<VariantCardInfo[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -28,9 +42,37 @@ export function AuditPanel({
       try {
         const conn = await getConnection()
         const auditResult = await audit(conn, tableName)
+        const tableIdent = quoteIdent(tableName)
+        const nextVariantCards: VariantCardInfo[] = []
+
+        for (const col of auditResult.columns) {
+          if (!TEXT_TYPE_PATTERN.test(col.type.toUpperCase())) continue
+          const colIdent = quoteIdent(col.name)
+          const distinctRes = await conn.query(
+            `SELECT COUNT(DISTINCT ${colIdent}) AS cnt FROM ${tableIdent}`,
+          )
+          const distinctCount = Number(
+            (distinctRes.toArray()[0] as { cnt: unknown }).cnt,
+          )
+          if (distinctCount >= MAX_DISTINCT_FOR_VARIANTS) continue
+
+          const groups = await groupVariants(conn, col.name, tableName)
+          if (groups.length > 0) {
+            const targets = Object.fromEntries(
+              groups.map((g) => [g.key, g.suggested]),
+            )
+            nextVariantCards.push({
+              column: col.name,
+              clusterCount: groups.length,
+              affectedCells: countMappingChanges(groups, targets),
+            })
+          }
+        }
+
         if (!cancelled) {
           setError(null)
           setResult(auditResult)
+          setVariantCards(nextVariantCards)
         }
       } catch (err) {
         if (!cancelled) {
@@ -42,7 +84,7 @@ export function AuditPanel({
     return () => {
       cancelled = true
     }
-  }, [tableName, version, revision])
+  }, [tableName, version])
 
   return (
     <aside className="w-[300px] shrink-0 border-[1.5px] border-ink bg-surface p-4">
@@ -119,6 +161,25 @@ export function AuditPanel({
               )
             })}
 
+          {variantCards.map((vc) => (
+            <button
+              key={`variant-${vc.column}`}
+              type="button"
+              onClick={() => openDrawer(vc.column, 'text')}
+              className="w-full cursor-pointer border-[1.5px] border-ink bg-surface p-3.5 text-left transition-none hover:bg-canvas"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-mono text-xs font-bold text-ink">
+                  CASE AND SPACING · {vc.column.toUpperCase()}
+                </span>
+                <Badge variant="accent">MEDIUM</Badge>
+              </div>
+              <p className="mt-2 font-mono text-xs text-muted">
+                {vc.clusterCount} clusters · {vc.affectedCells.toLocaleString()} cells
+              </p>
+            </button>
+          ))}
+
           {result.duplicateRows > 0 && (
             <Card className="p-3.5">
               <div className="flex items-center justify-between gap-2">
@@ -134,9 +195,10 @@ export function AuditPanel({
           )}
 
           {result.columns.every((col) => col.emptyCount === 0) &&
+            variantCards.length === 0 &&
             result.duplicateRows === 0 && (
               <p className="font-mono text-xs text-muted">
-                No empty cells or duplicate rows detected.
+                No empty cells, variant clusters, or duplicate rows detected.
               </p>
             )}
         </div>
