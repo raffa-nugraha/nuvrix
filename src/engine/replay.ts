@@ -1,14 +1,14 @@
 import * as duckdb from '@duckdb/duckdb-wasm'
 import { applyFix, type CleanAction } from './clean'
+import { applyMapping, type VariantMapping } from './variants'
 
-export interface CleanStep {
-  column: string
-  action: CleanAction
-}
+export type CleanStep =
+  | { kind: 'fix'; column: string; action: CleanAction }
+  | { kind: 'map'; column: string; mapping: VariantMapping[] }
 
 /**
  * Reloads the original CSV `file` into the `dataset` table using the same
- * logic as `loadCsv`, then sequentially replays each step via `applyFix`.
+ * logic as `loadCsv`, then sequentially replays each step (`fix` or `map`).
  * Returns the resulting row count of `dataset`.
  */
 export async function replaySteps(
@@ -33,7 +33,11 @@ export async function replaySteps(
   )
 
   for (const step of steps) {
-    await applyFix(conn, step.column, step.action)
+    if (step.kind === 'fix') {
+      await applyFix(conn, step.column, step.action)
+    } else {
+      await applyMapping(conn, step.column, step.mapping)
+    }
   }
 
   const countRes = await conn.query(`SELECT COUNT(*) AS n FROM dataset`)

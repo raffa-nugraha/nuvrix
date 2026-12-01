@@ -89,8 +89,10 @@ describe('replaySteps(conn, file, steps)', () => {
   })
 
   it('fill-median pada pm25 mengisi id 3 dan 7 dengan 62.5, lalu undo() mengembalikan 2 sel kosong dan id 3 = null', async () => {
-    const steps: CleanStep[] = [{ column: 'pm25', action: 'fill-median' }]
-    await applyFix(conn, steps[0].column, steps[0].action)
+    const steps: CleanStep[] = [
+      { kind: 'fix', column: 'pm25', action: 'fill-median' },
+    ]
+    await applyFix(conn, steps[0].column, 'fill-median')
 
     const emptyAfterApply = await conn.query(
       `SELECT COUNT(*) AS cnt FROM dataset WHERE "pm25" IS NULL`,
@@ -137,5 +139,135 @@ describe('replaySteps(conn, file, steps)', () => {
       `SELECT COUNT(*) AS cnt FROM dataset`,
     )
     expect(Number((countAfterReset.toArray()[0] as { cnt: unknown }).cnt)).toBe(10)
+  })
+})
+
+describe('replaySteps dengan variants.csv (kind: map & campuran fix + map)', () => {
+  let db: duckdb.AsyncDuckDB
+  let conn: duckdb.AsyncDuckDBConnection
+  let rawWorker: Worker.Worker
+  let variantsFile: File
+
+  beforeAll(async () => {
+    const distDir = path.dirname(require.resolve('@duckdb/duckdb-wasm'))
+    const nodeBundle = path.join(distDir, 'duckdb-node.cjs')
+    const mainModule = path.join(distDir, 'duckdb-mvp.wasm')
+    const mainWorker = path.join(distDir, 'duckdb-node-mvp.worker.cjs')
+
+    const created = createNodeWorker(nodeBundle, mainWorker)
+    rawWorker = created.raw
+    db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), created.worker)
+    await db.instantiate(mainModule)
+
+    const variantsPath = path.resolve(__dirname, 'fixtures/variants.csv')
+    const bytes = fs.readFileSync(variantsPath)
+    variantsFile = new File([bytes], 'variants.csv', { type: 'text/csv' })
+    await db.registerFileBuffer('data.csv', new Uint8Array(bytes))
+
+    conn = await db.connect()
+  })
+
+  beforeEach(async () => {
+    await conn.query(
+      `CREATE OR REPLACE TABLE dataset AS SELECT * FROM read_csv_auto('data.csv')`,
+    )
+  })
+
+  afterAll(async () => {
+    await conn?.close()
+    await db?.terminate()
+    await rawWorker?.terminate()
+  })
+
+  it('replaySteps dengan kind: map mengubah id 3 menjadi Jakarta Pusat, lalu undo mengembalikan id 3 dan id 5 ke nilai awal', async () => {
+    const steps: CleanStep[] = [
+      {
+        kind: 'map',
+        column: 'station',
+        mapping: [
+          { from: 'jakarta pusat', to: 'Jakarta Pusat' },
+          { from: '  Jakarta  Pusat  ', to: 'Jakarta Pusat' },
+        ],
+      },
+    ]
+
+    await replaySteps(conn, variantsFile, steps)
+
+    const id3AfterMap = await conn.query(
+      `SELECT "station" FROM dataset WHERE "id" = 3`,
+    )
+    expect((id3AfterMap.toArray()[0] as { station: unknown }).station).toBe(
+      'Jakarta Pusat',
+    )
+
+    // Undo (sisa langkah kosong) -> nilai awal kembali
+    await replaySteps(conn, variantsFile, [])
+
+    const id3AfterUndo = await conn.query(
+      `SELECT "station" FROM dataset WHERE "id" = 3`,
+    )
+    expect((id3AfterUndo.toArray()[0] as { station: unknown }).station).toBe(
+      'jakarta pusat',
+    )
+
+    const id5AfterUndo = await conn.query(
+      `SELECT "station" FROM dataset WHERE "id" = 5`,
+    )
+    expect((id5AfterUndo.toArray()[0] as { station: unknown }).station).toBe(
+      '  Jakarta  Pusat  ',
+    )
+  })
+
+  it('campuran fix (remove-empty pada station) lalu map, lalu undo satu langkah sama dengan replay manual langkah pertama', async () => {
+    const fixStep: CleanStep = {
+      kind: 'fix',
+      column: 'station',
+      action: 'remove-empty',
+    }
+    const mapStep: CleanStep = {
+      kind: 'map',
+      column: 'station',
+      mapping: [{ from: 'jakarta pusat', to: 'Jakarta Pusat' }],
+    }
+
+    // Jalankan kedua langkah via replaySteps
+    const rowsBoth = await replaySteps(conn, variantsFile, [fixStep, mapStep])
+    expect(rowsBoth).toBe(9)
+
+    const id3Both = await conn.query(
+      `SELECT "station" FROM dataset WHERE "id" = 3`,
+    )
+    expect((id3Both.toArray()[0] as { station: unknown }).station).toBe(
+      'Jakarta Pusat',
+    )
+
+    // Undo satu langkah -> replay sisa [fixStep]
+    const rowsAfterUndo = await replaySteps(conn, variantsFile, [fixStep])
+    expect(rowsAfterUndo).toBe(9)
+
+    const undoSnapshot = (
+      await conn.query(`SELECT "id", "station" FROM dataset ORDER BY "id" ASC`)
+    )
+      .toArray()
+      .map((r) => {
+        const row = r as { id: unknown; station: unknown }
+        return { id: Number(row.id), station: row.station }
+      })
+
+    // Bandingkan dengan replay manual hanya fixStep
+    await conn.query(
+      `CREATE OR REPLACE TABLE dataset AS SELECT * FROM read_csv_auto('data.csv')`,
+    )
+    await applyFix(conn, 'station', 'remove-empty')
+    const manualSnapshot = (
+      await conn.query(`SELECT "id", "station" FROM dataset ORDER BY "id" ASC`)
+    )
+      .toArray()
+      .map((r) => {
+        const row = r as { id: unknown; station: unknown }
+        return { id: Number(row.id), station: row.station }
+      })
+
+    expect(undoSnapshot).toEqual(manualSnapshot)
   })
 })

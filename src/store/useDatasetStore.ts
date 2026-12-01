@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { applyFix, type CleanAction } from '../engine/clean'
 import { replaySteps, type CleanStep } from '../engine/replay'
 import { getConnection } from '../engine/session'
+import { applyMapping, type VariantMapping } from '../engine/variants'
 
 export interface DatasetState {
   file: File | null
@@ -14,6 +15,7 @@ export interface DatasetState {
   openDrawer: (column: string) => void
   closeDrawer: () => void
   apply: (column: string, action: CleanAction) => Promise<void>
+  applyMap: (column: string, mapping: VariantMapping[]) => Promise<void>
   undo: () => Promise<void>
   reset: () => Promise<void>
 }
@@ -49,7 +51,26 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       const countRes = await conn.query(`SELECT COUNT(*) AS n FROM dataset`)
       const rowCount = Number((countRes.toArray()[0] as { n: unknown }).n)
       set((state) => ({
-        steps: [...steps, { column, action }],
+        steps: [...steps, { kind: 'fix', column, action }],
+        rowCount,
+        revision: state.revision + 1,
+      }))
+    } finally {
+      set({ busy: false })
+    }
+  },
+
+  applyMap: async (column, mapping) => {
+    const { file, steps } = get()
+    if (!file) return
+    set({ busy: true })
+    try {
+      const conn = await getConnection()
+      await applyMapping(conn, column, mapping)
+      const countRes = await conn.query(`SELECT COUNT(*) AS n FROM dataset`)
+      const rowCount = Number((countRes.toArray()[0] as { n: unknown }).n)
+      set((state) => ({
+        steps: [...steps, { kind: 'map', column, mapping }],
         rowCount,
         revision: state.revision + 1,
       }))
