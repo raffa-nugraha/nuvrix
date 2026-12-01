@@ -61,3 +61,6 @@ Fase 0: JS index 414.31 kB (gzip 113.66 kB). Setelah Fase 1: JS index 423.76 kB 
 ## Rute showcase
 
 Halaman showcase komponen memakai query `?showcase`, bukan rute `/showcase` seperti di workflow. Dipilih agar tidak perlu router di Fase 1.
+## Batas agregasi dan korelasi
+
+groupAggregate menolak lebih dari 50 kategori, dan correlation menolak lebih dari 12 kolom. Keduanya memberi error, tidak memotong hasil diam-diam. Batas ini sesuai PRD F9 dan F10.
