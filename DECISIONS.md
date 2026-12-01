@@ -83,3 +83,7 @@ Catatan: pengujian ini hanya di satu perangkat dan satu browser. Belum diuji di 
 ## Token hover (penyimpangan dari PRD)
 
 Token tambahan hover (#EEEEEE) ditambahkan untuk latar hover pada top bar. Stitch memakai surface-container untuk ini, dan tidak ada token PRD yang cocok. Pemetaan lain: #000000 ke ink, #1A1C1C ke ink, #444748 ke muted.
+
+## Pemetaan Stitch S3 dan S3B
+
+Kelas Stitch dipetakan ke token PRD. surface-container-low (#F3F3F3) dipetakan ke canvas (#FAFAFA). outline (#747878) dipetakan ke muted (#64748B). Spacing Stitch (space-md, space-sm) dipetakan ke px-4 dan px-2. Bayangan kustom neo-shadow dipetakan ke shadow-hard. Latar grid (bg-grid-swiss) ditunda ke fase layout.
