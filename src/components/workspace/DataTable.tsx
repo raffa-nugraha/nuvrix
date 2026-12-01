@@ -8,6 +8,7 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { fetchPage } from '../../engine/fetch'
 import { getConnection } from '../../engine/session'
+import { TableSkeleton } from './TableSkeleton'
 
 export interface DataTableProps {
   rowCount: number
@@ -188,11 +189,7 @@ export function DataTable({
   }
 
   if (schema.length === 0) {
-    return (
-      <div className="border-2 border-ink bg-surface p-4 font-mono text-xs text-muted">
-        Memuat kolom tabel...
-      </div>
-    )
+    return <TableSkeleton />
   }
 
   const totalWidth = schema.length * COL_WIDTH

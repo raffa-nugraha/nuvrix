@@ -8,6 +8,7 @@ import { Footer } from './components/shared/Footer'
 import { TopBar, type TopBarTab } from './components/shared/TopBar'
 import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
+import { TableSkeleton } from './components/workspace/TableSkeleton'
 
 function Showcase() {
   const [activeTab, setActiveTab] = useState<TopBarTab>('table')
@@ -132,6 +133,7 @@ export default function App() {
 
 function CsvSpikeTest() {
   const [status, setStatus] = useState('Pilih file CSV')
+  const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState<{ rows: number; version: number } | null>(
     null,
   )
@@ -139,6 +141,7 @@ function CsvSpikeTest() {
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    setLoading(true)
     setStatus('Memuat...')
     try {
       const { rows, ms } = await loadCsv(file)
@@ -146,6 +149,8 @@ function CsvSpikeTest() {
       setLoaded((prev) => ({ rows, version: (prev?.version ?? 0) + 1 }))
     } catch (err) {
       setStatus(`Gagal: ${String(err)}`)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -158,10 +163,14 @@ function CsvSpikeTest() {
         className="font-mono text-sm"
       />
       <p className="mt-4 font-mono text-sm text-muted">{status}</p>
-      {loaded && (
+      {(loading || loaded) && (
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <AuditPanel version={loaded.version} />
-          <DataTable rowCount={loaded.rows} version={loaded.version} />
+          {loaded ? <AuditPanel version={loaded.version} /> : <div />}
+          {loading ? (
+            <TableSkeleton />
+          ) : (
+            loaded && <DataTable rowCount={loaded.rows} version={loaded.version} />
+          )}
         </div>
       )}
     </main>
