@@ -6,6 +6,7 @@ import { Card } from './components/shared/Card'
 import { Dialog } from './components/shared/Dialog'
 import { Footer } from './components/shared/Footer'
 import { TopBar, type TopBarTab } from './components/shared/TopBar'
+import { DataTable } from './components/workspace/DataTable'
 
 function Showcase() {
   const [activeTab, setActiveTab] = useState<TopBarTab>('table')
@@ -130,6 +131,9 @@ export default function App() {
 
 function CsvSpikeTest() {
   const [status, setStatus] = useState('Pilih file CSV')
+  const [loaded, setLoaded] = useState<{ rows: number; version: number } | null>(
+    null,
+  )
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -138,6 +142,7 @@ function CsvSpikeTest() {
     try {
       const { rows, ms } = await loadCsv(file)
       setStatus(`${rows.toLocaleString()} baris, dimuat dalam ${ms} ms`)
+      setLoaded((prev) => ({ rows, version: (prev?.version ?? 0) + 1 }))
     } catch (err) {
       setStatus(`Gagal: ${String(err)}`)
     }
@@ -152,6 +157,11 @@ function CsvSpikeTest() {
         className="font-mono text-sm"
       />
       <p className="mt-4 font-mono text-sm text-muted">{status}</p>
+      {loaded && (
+        <div className="mt-6">
+          <DataTable rowCount={loaded.rows} version={loaded.version} />
+        </div>
+      )}
     </main>
   )
 }

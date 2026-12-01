@@ -64,3 +64,9 @@ Halaman showcase komponen memakai query `?showcase`, bukan rute `/showcase` sepe
 ## Batas agregasi dan korelasi
 
 groupAggregate menolak lebih dari 50 kategori, dan correlation menolak lebih dari 12 kolom. Keduanya memberi error, tidak memotong hasil diam-diam. Batas ini sesuai PRD F9 dan F10.
+
+## Fase 3: tabel virtual
+
+DataTable memakai TanStack Table dan TanStack Virtual. oxlint menampilkan 1 warning 'incompatible-library' pada useVirtualizer. Ini perilaku library, bukan bug: React Compiler melewati hook tersebut. Warning diterima dan tidak diubah.
+
+Baseline bundle Fase 3: JS index 581.80 kB (gzip 158.65 kB), naik dari 423.76 kB di Fase 1. Kenaikan berasal dari TanStack Table dan Virtual.
