@@ -79,3 +79,7 @@ Dataset `test-500k.csv` (500.000 baris, data sintetis) dimuat di browser, lalu t
 Spesifikasi pengujian: Intel Core i5-10300H @ 2.50GHz, 16 GB RAM, Chrome 158.0.8127.88, commit 93e124e, tanggal 1 Desember 2026.
 
 Catatan: pengujian ini hanya di satu perangkat dan satu browser. Belum diuji di Firefox, Edge, atau perangkat lain.
+
+## Token hover (penyimpangan dari PRD)
+
+Token tambahan hover (#EEEEEE) ditambahkan untuk latar hover pada top bar. Stitch memakai surface-container untuk ini, dan tidak ada token PRD yang cocok. Pemetaan lain: #000000 ke ink, #1A1C1C ke ink, #444748 ke muted.

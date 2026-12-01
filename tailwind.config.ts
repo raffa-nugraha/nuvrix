@@ -24,6 +24,7 @@ export default {
                 alert: '#FF1E8E',
                 'alert-tint': '#FFE4F1',
                 muted: '#64748B',
+                hover: '#EEEEEE',
             },
             fontFamily: {
                 sans: ['Inter', 'sans-serif'],
