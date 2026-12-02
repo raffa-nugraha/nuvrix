@@ -25,6 +25,10 @@ function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
 }
 
+function plural(n: number, singular: string, pluralForm: string): string {
+  return n === 1 ? singular : pluralForm
+}
+
 export function AuditPanel({
   tableName = 'dataset',
   version = 0,
@@ -118,11 +122,17 @@ export function AuditPanel({
         <p className="mt-3 font-mono text-xs text-muted">Scanning dataset…</p>
       )}
 
-      {result && (
-        <div className="flex flex-col gap-3">
-          {result.columns
-            .filter((col) => col.emptyCount > 0)
-            .map((col) => {
+      {result && (() => {
+        const variantByCol = new Map(variantCards.map((v) => [v.column, v]))
+        const issueColumns = result.columns.filter(
+          (col) => col.emptyCount > 0 || variantByCol.has(col.name),
+        )
+
+        return (
+          <div className="flex flex-col gap-3">
+            {issueColumns.map((col) => {
+              const hasEmpty = col.emptyCount > 0
+              const variant = variantByCol.get(col.name)
               const ratio =
                 result.rowCount > 0 ? col.emptyCount / result.rowCount : 0
               const isHigh = ratio >= 0.15
@@ -135,20 +145,29 @@ export function AuditPanel({
                   key={col.name}
                   type="button"
                   onClick={() =>
-                    openDrawer(col.name, isNumeric ? 'numeric' : 'text')
+                    openDrawer(
+                      col.name,
+                      hasEmpty && isNumeric ? 'numeric' : 'text',
+                    )
                   }
                   className="w-full cursor-pointer border-[1.5px] border-ink bg-surface p-3.5 text-left transition-none hover:bg-canvas"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-xs font-bold text-ink">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 break-words font-sans text-xs font-bold text-ink">
                       {col.name}
                     </span>
-                    <Badge variant={isHigh ? 'alert' : 'accent'}>
-                      {isHigh ? 'HIGH' : 'MEDIUM'}
-                    </Badge>
+                    <span className="shrink-0">
+                      {hasEmpty ? (
+                        <Badge variant={isHigh ? 'alert' : 'accent'}>
+                          {isHigh ? 'HIGH' : 'MEDIUM'}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline">LOW</Badge>
+                      )}
+                    </span>
                   </div>
 
-                  {isNumeric && (
+                  {isNumeric && hasEmpty && (
                     <ColumnHistogram
                       column={col.name}
                       tableName={tableName}
@@ -156,55 +175,52 @@ export function AuditPanel({
                     />
                   )}
 
-                  <p className="mt-2 font-mono text-xs text-muted">
-                    {col.emptyCount.toLocaleString()} empty cells
-                  </p>
+                  <div className="mt-2 flex flex-col gap-0.5 font-mono text-xs text-muted">
+                    {hasEmpty && (
+                      <p>
+                        {col.emptyCount.toLocaleString()}{' '}
+                        {plural(col.emptyCount, 'empty cell', 'empty cells')}
+                      </p>
+                    )}
+                    {variant && (
+                      <p>
+                        {variant.clusterCount.toLocaleString()}{' '}
+                        {plural(
+                          variant.clusterCount,
+                          'variant cluster',
+                          'variant clusters',
+                        )}{' '}
+                        · {variant.affectedCells.toLocaleString()}{' '}
+                        {plural(variant.affectedCells, 'cell', 'cells')}
+                      </p>
+                    )}
+                  </div>
                 </button>
               )
             })}
 
-          {variantCards.map((vc) => (
-            <button
-              key={`variant-${vc.column}`}
-              type="button"
-              onClick={() => openDrawer(vc.column, 'text')}
-              className="w-full cursor-pointer border-[1.5px] border-ink bg-surface p-3.5 text-left transition-none hover:bg-canvas"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-xs font-bold text-ink">
-                  CASE AND SPACING · {vc.column.toUpperCase()}
-                </span>
-                <Badge variant="accent">MEDIUM</Badge>
-              </div>
-              <p className="mt-2 font-mono text-xs text-muted">
-                {vc.clusterCount} clusters · {vc.affectedCells.toLocaleString()} cells
-              </p>
-            </button>
-          ))}
+            {result.duplicateRows > 0 && (
+              <Card className="p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-ink">
+                    DUPLICATE ROWS
+                  </span>
+                  <Badge variant="muted">LOW</Badge>
+                </div>
+                <p className="mt-2 font-mono text-xs text-muted">
+                  {result.duplicateRows.toLocaleString()} duplicate rows
+                </p>
+              </Card>
+            )}
 
-          {result.duplicateRows > 0 && (
-            <Card className="p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-ink">
-                  DUPLICATE ROWS
-                </span>
-                <Badge variant="muted">LOW</Badge>
-              </div>
-              <p className="mt-2 font-mono text-xs text-muted">
-                {result.duplicateRows.toLocaleString()} duplicate rows
-              </p>
-            </Card>
-          )}
-
-          {result.columns.every((col) => col.emptyCount === 0) &&
-            variantCards.length === 0 &&
-            result.duplicateRows === 0 && (
+            {issueColumns.length === 0 && result.duplicateRows === 0 && (
               <p className="font-mono text-xs text-muted">
                 No empty cells, variant clusters, or duplicate rows detected.
               </p>
             )}
-        </div>
-      )}
+          </div>
+        )
+      })()}
     </aside>
   )
 }
