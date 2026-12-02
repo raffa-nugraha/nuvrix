@@ -115,7 +115,7 @@ export function AuditPanel({
       )}
 
       {!result && !error && (
-        <p className="mt-3 font-mono text-xs text-muted">Memindai dataset...</p>
+        <p className="mt-3 font-mono text-xs text-muted">Scanning dataset…</p>
       )}
 
       {result && (
