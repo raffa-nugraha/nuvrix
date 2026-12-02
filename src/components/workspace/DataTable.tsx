@@ -194,7 +194,7 @@ export function DataTable({
   if (schemaError) {
     return (
       <div className="border-2 border-ink bg-alert-tint p-4 font-mono text-xs text-alert">
-        Gagal memuat skema tabel: {schemaError}
+        Failed to load table schema: {schemaError}
       </div>
     )
   }
@@ -312,8 +312,8 @@ export function DataTable({
         </div>
       </div>
       <div className="shrink-0 border-t-[1.5px] border-ink bg-canvas px-3 py-1.5 font-mono text-xs text-muted">
-        Menampilkan baris {firstVisibleRow.toLocaleString()}–
-        {lastVisibleRow.toLocaleString()} dari {rowCount.toLocaleString()}
+        Showing rows {firstVisibleRow.toLocaleString()}–
+        {lastVisibleRow.toLocaleString()} of {rowCount.toLocaleString()}
       </div>
     </div>
   )

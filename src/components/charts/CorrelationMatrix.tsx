@@ -239,7 +239,7 @@ export function CorrelationMatrix() {
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface/80 p-4">
             <p className="font-mono text-xs text-muted">
-              Menghitung korelasi...
+              Calculating correlation…
             </p>
           </div>
         )}

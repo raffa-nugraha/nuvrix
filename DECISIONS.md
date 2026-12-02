@@ -128,3 +128,7 @@ Sebelum: JS index 687.98 kB (gzip 195.65 kB), Fase 4. Setelah ECharts dimasukkan
 ## Nomor baris tabel
 
 Nomor baris di tabel mengikuti posisi tampilan saat ini (v1). Nomor asli dari file belum disimpan, dan dapat ditambahkan di v1.1 dengan kolom internal.
+
+## Bahasa UI dan label kategori sisa
+
+Teks UI memakai bahasa Inggris sesuai PRD. Kategori sisa diberi label 'Other'.

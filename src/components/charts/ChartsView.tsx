@@ -12,7 +12,7 @@ import { CHART_COLORS, echarts } from './echartsSetup'
 
 type ChartType = 'bar' | 'line'
 
-const MAX_CATEGORIES = 50
+const MAX_DROPDOWN_DISTINCT = 1000
 
 const AGG_OPTIONS: Array<{ value: AggregateOp; label: string }> = [
   { value: 'avg', label: 'AVG' },
@@ -24,11 +24,6 @@ const AGG_OPTIONS: Array<{ value: AggregateOp; label: string }> = [
 
 function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
-}
-
-function isCategoryLimitError(err: unknown): boolean {
-  const msg = String(err)
-  return msg.includes('50') && /categor|limit/i.test(msg)
 }
 
 export function ChartsView() {
@@ -43,6 +38,11 @@ export function ChartsView() {
   const [agg, setAgg] = useState<AggregateOp>('avg')
 
   const [data, setData] = useState<AggregatePoint[]>([])
+  const [aggMeta, setAggMeta] = useState<{
+    totalCategories: number
+    shownCategories: number
+    hasOther: boolean
+  } | null>(null)
   const [chartError, setChartError] = useState<string | null>(null)
   const [loadingChart, setLoadingChart] = useState(false)
 
@@ -56,17 +56,17 @@ export function ChartsView() {
       setChartError(null)
       try {
         const conn = await getConnection()
-        const points = await groupAggregate(conn, targetX, targetY, targetAgg)
-        setData(points)
+        const result = await groupAggregate(conn, targetX, targetY, targetAgg)
+        setData(result.points)
+        setAggMeta({
+          totalCategories: result.totalCategories,
+          shownCategories: result.shownCategories,
+          hasOther: result.hasOther,
+        })
       } catch (err) {
         setData([])
-        if (isCategoryLimitError(err)) {
-          setChartError(
-            'This column has more than 50 categories. Pick a column with fewer values.',
-          )
-        } else {
-          setChartError(String(err))
-        }
+        setAggMeta(null)
+        setChartError(String(err))
       } finally {
         setLoadingChart(false)
       }
@@ -98,17 +98,18 @@ export function ChartsView() {
 
           if (isNumeric) {
             nextY.push(name)
+          }
+
+          if (isNumeric || isText) {
             const distinctRes = await conn.query(
               `SELECT COUNT(DISTINCT ${quoteIdent(name)}) AS cnt FROM dataset`,
             )
             const distinctCnt = Number(
               (distinctRes.toArray()[0] as { cnt: unknown }).cnt,
             )
-            if (distinctCnt <= MAX_CATEGORIES) {
+            if (distinctCnt <= MAX_DROPDOWN_DISTINCT) {
               nextX.push(name)
             }
-          } else if (isText) {
-            nextX.push(name)
           }
         }
 
@@ -172,6 +173,27 @@ export function ChartsView() {
             fontFamily: '"JetBrains Mono", monospace',
             fontSize: 11,
           },
+          formatter: (params: unknown) => {
+            const list = Array.isArray(params) ? params : [params]
+            const first = list[0] as { name?: string; value?: unknown } | undefined
+            if (!first) return ''
+            const rawVal =
+              first.value &&
+              typeof first.value === 'object' &&
+              'value' in first.value
+                ? (first.value as { value: unknown }).value
+                : first.value
+            const valText =
+              rawVal === null || rawVal === undefined
+                ? 'null'
+                : Number(rawVal).toLocaleString()
+            if (first.name === 'Other' && aggMeta?.hasOther) {
+              const remaining =
+                aggMeta.totalCategories - aggMeta.shownCategories
+              return `Other: ${remaining} categories<br/>${agg.toUpperCase()}: ${valText}`
+            }
+            return `${first.name ?? ''}<br/>${agg.toUpperCase()}: ${valText}`
+          },
         },
         xAxis: {
           type: 'category',
@@ -206,7 +228,17 @@ export function ChartsView() {
         series: [
           {
             type: chartType,
-            data: data.map((d) => d.value),
+            data: data.map((d) =>
+              chartType === 'bar' && d.category === 'Other'
+                ? {
+                    value: d.value,
+                    itemStyle: {
+                      color: CHART_COLORS.muted,
+                      opacity: 0.6,
+                    },
+                  }
+                : d.value,
+            ),
             itemStyle: {
               color: CHART_COLORS.primary,
               borderColor: CHART_COLORS.ink,
@@ -228,7 +260,7 @@ export function ChartsView() {
     return () => {
       window.removeEventListener('resize', handleResize)
     }
-  }, [data, chartType, chartError])
+  }, [data, chartType, chartError, agg, aggMeta])
 
   useEffect(() => {
     return () => {
@@ -352,7 +384,7 @@ export function ChartsView() {
             </div>
 
             <p className="font-mono text-[10px] text-muted">
-              Shows up to 50 categories.
+              Shows up to 20 categories. The rest is grouped as &apos;Other&apos;.
             </p>
           </div>
         </div>
@@ -413,11 +445,19 @@ export function ChartsView() {
               {loadingChart && (
                 <div className="absolute inset-0 flex items-center justify-center bg-surface/80 p-4">
                   <p className="font-mono text-xs text-muted">
-                    Menghitung agregasi...
+                    Calculating aggregation…
                   </p>
                 </div>
               )}
             </div>
+
+            {aggMeta?.hasOther && !chartError && (
+              <div className="border-t border-ink/20 px-4 py-2 font-mono text-[11px] text-muted">
+                Showing top 20 of {aggMeta.totalCategories} categories (by row
+                count). The other {aggMeta.totalCategories - 20} are grouped as
+                &apos;Other&apos;.
+              </div>
+            )}
           </div>
 
           <CorrelationMatrix />
