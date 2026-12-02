@@ -159,6 +159,7 @@ function NuvrixApp() {
   const undo = useDatasetStore((s) => s.undo)
   const reset = useDatasetStore((s) => s.reset)
   const openExport = useDatasetStore((s) => s.openExport)
+  const [newFileConfirmOpen, setNewFileConfirmOpen] = useState(false)
 
   async function handleFile(selected: File) {
     setFile(selected)
@@ -183,10 +184,9 @@ function NuvrixApp() {
     <div className="min-h-screen bg-canvas font-sans text-ink flex flex-col">
       <TopBar
         fileName={file.name}
-        healthScore={null}
         activeTab={view}
         onTabChange={setView}
-        onNewFile={() => void clearFile()}
+        onNewFile={() => setNewFileConfirmOpen(true)}
         canUndo={steps.length > 0 && !busy}
         canReset={steps.length > 0 && !busy}
         onUndo={() => void undo()}
@@ -214,14 +214,20 @@ function NuvrixApp() {
           )}
         </main>
       ) : (
-        <main className="w-full pt-20 pb-12 px-6 flex-1">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-            {loading ? <div /> : <AuditPanel version={revision} />}
+        <main className="w-full pt-14 pb-8 flex-1 flex flex-col min-h-0">
+          <div className="flex h-[calc(100vh-88px)] min-h-0 flex-col lg:flex-row">
             {loading ? (
-              <TableSkeleton />
+              <div className="w-[300px] shrink-0" />
             ) : (
-              <DataTable rowCount={rowCount} version={revision} />
+              <AuditPanel version={revision} />
             )}
+            <div className="flex-1 min-h-0 flex flex-col p-4">
+              {loading ? (
+                <TableSkeleton />
+              ) : (
+                <DataTable rowCount={rowCount} version={revision} />
+              )}
+            </div>
           </div>
         </main>
       )}
@@ -229,6 +235,35 @@ function NuvrixApp() {
       <NumericDrawer />
       <TextDrawer />
       <ExportModal />
+      <Dialog
+        open={newFileConfirmOpen}
+        onClose={() => setNewFileConfirmOpen(false)}
+        title="START WITH A NEW FILE?"
+        className="shadow-hard"
+      >
+        <p className="font-mono text-xs text-ink">
+          Your current file and {steps.length}{' '}
+          {steps.length === 1 ? 'step' : 'steps'} will be discarded.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => setNewFileConfirmOpen(false)}
+          >
+            CANCEL
+          </Button>
+          <Button
+            variant="primary"
+            arrow
+            onClick={() => {
+              setNewFileConfirmOpen(false)
+              void clearFile()
+            }}
+          >
+            DISCARD AND CONTINUE
+          </Button>
+        </div>
+      </Dialog>
       <Footer />
     </div>
   )

@@ -207,10 +207,10 @@ export function DataTable({
   const tableRows = table.getRowModel().rows
 
   return (
-    <div className="border-2 border-ink bg-surface shadow-hard">
+    <div className="flex h-full min-h-0 flex-col border-2 border-ink bg-surface shadow-hard">
       <div
         ref={scrollRef}
-        className="h-[520px] w-full overflow-auto bg-surface"
+        className="flex-1 min-h-0 w-full overflow-auto bg-surface"
       >
         <div style={{ minWidth: `${totalWidth}px` }}>
           {/* Sticky Header */}

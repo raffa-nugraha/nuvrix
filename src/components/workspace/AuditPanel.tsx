@@ -31,6 +31,7 @@ export function AuditPanel({
 }: AuditPanelProps) {
   const revision = useDatasetStore((s) => s.revision)
   const openDrawer = useDatasetStore((s) => s.openDrawer)
+  const setHealthScore = useDatasetStore((s) => s.setHealthScore)
   const [result, setResult] = useState<AuditResult | null>(null)
   const [variantCards, setVariantCards] = useState<VariantCardInfo[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -72,6 +73,7 @@ export function AuditPanel({
         if (!cancelled) {
           setError(null)
           setResult(auditResult)
+          setHealthScore(auditResult.healthScore)
           setVariantCards(nextVariantCards)
         }
       } catch (err) {
@@ -84,11 +86,11 @@ export function AuditPanel({
     return () => {
       cancelled = true
     }
-  }, [tableName, version])
+  }, [tableName, version, setHealthScore])
 
   return (
-    <aside className="w-[300px] shrink-0 border-[1.5px] border-ink bg-surface p-4">
-      <div className="mb-3.5 flex items-start justify-between gap-2 border-b-[1.5px] border-ink pb-3">
+    <aside className="w-[300px] shrink-0 h-[calc(100vh-88px)] overflow-y-auto border-[1.5px] border-ink bg-surface px-4 pb-4">
+      <div className="sticky top-0 z-10 bg-surface pt-4 pb-3 mb-3.5 flex items-start justify-between gap-2 border-b-[1.5px] border-ink">
         <div>
           <h2 className="font-sans text-[16px] leading-5 font-black uppercase tracking-wider text-ink">
             DATA HEALTH AUDIT
