@@ -20,6 +20,7 @@ export interface DatasetState {
   busy: boolean
   drawerColumn: string | null
   drawerType: DrawerColumnType | null
+  exportOpen: boolean
   setFile: (file: File, rowCount?: number) => void
   setView: (view: WorkspaceView) => void
   setLoadSuccess: (rowCount: number) => void
@@ -28,6 +29,8 @@ export interface DatasetState {
   clearFile: () => Promise<void>
   openDrawer: (column: string, type?: DrawerColumnType) => void
   closeDrawer: () => void
+  openExport: () => void
+  closeExport: () => void
   apply: (column: string, action: CleanAction) => Promise<void>
   applyMap: (column: string, mapping: VariantMapping[]) => Promise<void>
   undo: () => Promise<void>
@@ -45,6 +48,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   busy: false,
   drawerColumn: null,
   drawerType: null,
+  exportOpen: false,
 
   setFile: (file, rowCount = 0) =>
     set((state) => ({
@@ -56,6 +60,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       loadError: null,
       drawerColumn: null,
       drawerType: null,
+      exportOpen: false,
       revision: state.revision + 1,
     })),
 
@@ -78,6 +83,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       loadError: error,
       drawerColumn: null,
       drawerType: null,
+      exportOpen: false,
     }),
 
   loadSample: async () => {
@@ -106,6 +112,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       loadError: null,
       drawerColumn: null,
       drawerType: null,
+      exportOpen: false,
       revision: state.revision + 1,
     }))
     try {
@@ -120,6 +127,10 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
     set({ drawerColumn: column, drawerType: type }),
 
   closeDrawer: () => set({ drawerColumn: null, drawerType: null }),
+
+  openExport: () => set({ exportOpen: true }),
+
+  closeExport: () => set({ exportOpen: false }),
 
   apply: async (column, action) => {
     const { file, steps } = get()

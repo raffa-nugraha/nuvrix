@@ -9,6 +9,7 @@ import { TopBar, type TopBarTab } from './components/shared/TopBar'
 import { NumericDrawer } from './components/drawers/NumericDrawer'
 import { TextDrawer } from './components/drawers/TextDrawer'
 import { Landing } from './components/landing/Landing'
+import { ExportModal } from './components/modals/ExportModal'
 import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
 import { TableSkeleton } from './components/workspace/TableSkeleton'
@@ -157,6 +158,7 @@ function NuvrixApp() {
   const clearFile = useDatasetStore((s) => s.clearFile)
   const undo = useDatasetStore((s) => s.undo)
   const reset = useDatasetStore((s) => s.reset)
+  const openExport = useDatasetStore((s) => s.openExport)
 
   async function handleFile(selected: File) {
     setFile(selected)
@@ -189,6 +191,8 @@ function NuvrixApp() {
         canReset={steps.length > 0 && !busy}
         onUndo={() => void undo()}
         onReset={() => void reset()}
+        onGetRecipe={openExport}
+        onExport={openExport}
       />
 
       {view === 'charts' ? (
@@ -224,6 +228,7 @@ function NuvrixApp() {
 
       <NumericDrawer />
       <TextDrawer />
+      <ExportModal />
       <Footer />
     </div>
   )
