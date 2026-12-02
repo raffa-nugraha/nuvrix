@@ -203,8 +203,15 @@ export function DataTable({
     return <TableSkeleton />
   }
 
-  const totalWidth = schema.length * COL_WIDTH
+  const ROW_NUM_WIDTH = 56
+  const totalWidth = ROW_NUM_WIDTH + schema.length * COL_WIDTH
   const tableRows = table.getRowModel().rows
+  const firstVisibleRow =
+    rowCount > 0 && virtualItems.length > 0 ? virtualItems[0].index + 1 : 0
+  const lastVisibleRow =
+    rowCount > 0 && virtualItems.length > 0
+      ? Math.min(virtualItems[virtualItems.length - 1].index + 1, rowCount)
+      : 0
 
   return (
     <div className="flex h-full min-h-0 flex-col border-2 border-ink bg-surface shadow-hard">
@@ -214,9 +221,15 @@ export function DataTable({
       >
         <div style={{ minWidth: `${totalWidth}px` }}>
           {/* Sticky Header */}
-          <div className="sticky top-0 z-10 border-b-2 border-ink bg-canvas">
+          <div className="sticky top-0 z-20 border-b-2 border-ink bg-canvas">
             {table.getHeaderGroups().map((headerGroup) => (
               <div key={headerGroup.id} className="flex">
+                <div
+                  style={{ width: `${ROW_NUM_WIDTH}px` }}
+                  className="sticky left-0 z-30 flex shrink-0 items-center border-r border-ink/20 bg-canvas px-3 py-2 font-mono text-xs font-bold text-muted"
+                >
+                  #
+                </div>
                 {headerGroup.headers.map((header) => (
                   <div
                     key={header.id}
@@ -258,6 +271,12 @@ export function DataTable({
                   }}
                   className="flex items-center border-b border-ink/15 bg-surface hover:bg-canvas"
                 >
+                  <div
+                    style={{ width: `${ROW_NUM_WIDTH}px` }}
+                    className="sticky left-0 z-10 flex h-full shrink-0 items-center justify-end border-r border-ink/20 bg-canvas px-3 font-mono text-xs tabular-nums text-muted"
+                  >
+                    {(virtualRow.index + 1).toLocaleString()}
+                  </div>
                   {isLoaded && row
                     ? row.getVisibleCells().map((cell) => {
                         const val = cell.getValue()
@@ -291,6 +310,10 @@ export function DataTable({
             })}
           </div>
         </div>
+      </div>
+      <div className="shrink-0 border-t-[1.5px] border-ink bg-canvas px-3 py-1.5 font-mono text-xs text-muted">
+        Menampilkan baris {firstVisibleRow.toLocaleString()}–
+        {lastVisibleRow.toLocaleString()} dari {rowCount.toLocaleString()}
       </div>
     </div>
   )
