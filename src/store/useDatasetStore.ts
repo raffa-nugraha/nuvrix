@@ -20,6 +20,7 @@ export interface DatasetState {
   file: File | null
   steps: CleanStep[]
   rowCount: number
+  healthScore: number | null
   revision: number
   view: WorkspaceView
   loading: boolean
@@ -33,6 +34,7 @@ export interface DatasetState {
   setView: (view: WorkspaceView) => void
   setChartConfig: (config: ChartConfig | null) => void
   setLoadSuccess: (rowCount: number) => void
+  setHealthScore: (score: number | null) => void
   setLoadError: (error: string | null) => void
   loadSample: () => Promise<void>
   clearFile: () => Promise<void>
@@ -50,6 +52,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   file: null,
   steps: [],
   rowCount: 0,
+  healthScore: null,
   revision: 0,
   view: 'table',
   loading: false,
@@ -65,6 +68,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       file,
       steps: [],
       rowCount,
+      healthScore: null,
       view: 'table',
       loading: rowCount === 0,
       loadError: null,
@@ -87,11 +91,14 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       revision: state.revision + 1,
     })),
 
+  setHealthScore: (healthScore) => set({ healthScore }),
+
   setLoadError: (error) =>
     set({
       file: null,
       steps: [],
       rowCount: 0,
+      healthScore: null,
       loading: false,
       loadError: error,
       drawerColumn: null,
@@ -121,6 +128,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       file: null,
       steps: [],
       rowCount: 0,
+      healthScore: null,
       view: 'table',
       loading: false,
       loadError: null,

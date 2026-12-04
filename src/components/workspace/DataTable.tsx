@@ -36,6 +36,7 @@ const ROW_HEIGHT = 36
 const PAGE_SIZE = 100
 const OVERSCAN = 10
 const COL_WIDTH = 180
+const ROW_NUM_WIDTH = 56
 
 function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
@@ -67,24 +68,24 @@ export function DataTable({
     setRenderTick((t) => t + 1)
 
     let cancelled = false
-    ;(async () => {
-      try {
-        const conn = await getConnection()
-        const res = await conn.query(`DESCRIBE ${quoteIdent(tableName)}`)
-        if (cancelled || activeGenerationRef.current !== generation) return
-        const cols = res.toArray().map((r) => {
-          const row = r as { column_name: unknown; column_type: unknown }
-          return {
-            name: String(row.column_name),
-            type: String(row.column_type),
-          }
-        })
-        setSchema(cols)
-      } catch (err) {
-        if (cancelled || activeGenerationRef.current !== generation) return
-        setSchemaError(String(err))
-      }
-    })()
+      ; (async () => {
+        try {
+          const conn = await getConnection()
+          const res = await conn.query(`DESCRIBE ${quoteIdent(tableName)}`)
+          if (cancelled || activeGenerationRef.current !== generation) return
+          const cols = res.toArray().map((r) => {
+            const row = r as { column_name: unknown; column_type: unknown }
+            return {
+              name: String(row.column_name),
+              type: String(row.column_type),
+            }
+          })
+          setSchema(cols)
+        } catch (err) {
+          if (cancelled || activeGenerationRef.current !== generation) return
+          setSchemaError(String(err))
+        }
+      })()
 
     return () => {
       cancelled = true
@@ -172,7 +173,8 @@ export function DataTable({
             return (
               <span
                 title={isText ? text : undefined}
-                className="block truncate font-mono text-xs text-ink"
+                className={`block truncate font-mono text-xs text-ink ${isText ? 'whitespace-pre' : ''
+                  }`}
               >
                 {text}
               </span>
@@ -210,20 +212,32 @@ export function DataTable({
     return <TableSkeleton />
   }
 
-  const totalWidth = schema.length * COL_WIDTH
+  const totalWidth = ROW_NUM_WIDTH + schema.length * COL_WIDTH
   const tableRows = table.getRowModel().rows
+  const firstVisibleRow =
+    rowCount > 0 && virtualItems.length > 0 ? virtualItems[0].index + 1 : 0
+  const lastVisibleRow =
+    rowCount > 0 && virtualItems.length > 0
+      ? Math.min(virtualItems[virtualItems.length - 1].index + 1, rowCount)
+      : 0
 
   return (
-    <div className="border-2 border-ink bg-surface shadow-hard">
+    <div className="flex h-full min-h-0 flex-col border-2 border-ink bg-surface shadow-hard">
       <div
         ref={scrollRef}
-        className="h-[520px] w-full overflow-auto bg-surface"
+        className="flex-1 min-h-0 w-full overflow-auto bg-surface"
       >
         <div style={{ minWidth: `${totalWidth}px` }}>
           {/* Sticky Header */}
-          <div className="sticky top-0 z-10 border-b-2 border-ink bg-canvas">
+          <div className="sticky top-0 z-20 border-b-2 border-ink bg-canvas">
             {table.getHeaderGroups().map((headerGroup) => (
               <div key={headerGroup.id} className="flex">
+                <div
+                  style={{ width: `${ROW_NUM_WIDTH}px` }}
+                  className="sticky left-0 z-30 flex shrink-0 items-center border-r border-ink/20 bg-canvas px-3 py-2 font-mono text-xs font-bold text-muted"
+                >
+                  #
+                </div>
                 {headerGroup.headers.map((header) => (
                   <div
                     key={header.id}
@@ -233,9 +247,9 @@ export function DataTable({
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
                   </div>
                 ))}
               </div>
@@ -265,39 +279,48 @@ export function DataTable({
                   }}
                   className="flex items-center border-b border-ink/15 bg-surface hover:bg-canvas"
                 >
+                  <div
+                    style={{ width: `${ROW_NUM_WIDTH}px` }}
+                    className="sticky left-0 z-10 flex h-full shrink-0 items-center justify-end border-r border-ink/20 bg-canvas px-3 font-mono text-xs tabular-nums text-muted"
+                  >
+                    {(virtualRow.index + 1).toLocaleString()}
+                  </div>
                   {isLoaded && row
                     ? row.getVisibleCells().map((cell) => {
-                        const val = cell.getValue()
-                        const isNull = val === null || val === undefined
-                        return (
-                          <div
-                            key={cell.id}
-                            style={{ width: `${COL_WIDTH}px` }}
-                            className={`flex h-full shrink-0 items-center border-r border-ink/15 px-3 last:border-r-0 ${
-                              isNull ? 'bg-alert-tint text-alert' : ''
-                            }`}
-                          >
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </div>
-                        )
-                      })
-                    : schema.map((col) => (
+                      const val = cell.getValue()
+                      const isNull = val === null || val === undefined
+                      return (
                         <div
-                          key={col.name}
+                          key={cell.id}
                           style={{ width: `${COL_WIDTH}px` }}
-                          className="flex h-full shrink-0 items-center border-r border-ink/15 px-3 font-mono text-xs text-muted last:border-r-0"
+                          className={`flex h-full shrink-0 items-center border-r border-ink/15 px-3 last:border-r-0 ${isNull ? 'bg-alert-tint text-alert' : ''
+                            }`}
                         >
-                          ...
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
                         </div>
-                      ))}
+                      )
+                    })
+                    : schema.map((col) => (
+                      <div
+                        key={col.name}
+                        style={{ width: `${COL_WIDTH}px` }}
+                        className="flex h-full shrink-0 items-center border-r border-ink/15 px-3 font-mono text-xs text-muted last:border-r-0"
+                      >
+                        ...
+                      </div>
+                    ))}
                 </div>
               )
             })}
           </div>
         </div>
+      </div>
+      <div className="shrink-0 border-t-[1.5px] border-ink bg-canvas px-3 py-1.5 font-mono text-xs text-muted">
+        Showing rows {firstVisibleRow.toLocaleString()}–
+        {lastVisibleRow.toLocaleString()} of {rowCount.toLocaleString()}
       </div>
     </div>
   )

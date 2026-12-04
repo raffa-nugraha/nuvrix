@@ -76,6 +76,7 @@ export function TextDrawer() {
     return () => window.clearTimeout(timer)
   }, [searchInput])
 
+  // Load automatic groups and reset per-drawer state when opened or data changes.
   useEffect(() => {
     if (!isOpen || !drawerColumn) return
     let cancelled = false
@@ -83,13 +84,15 @@ export function TextDrawer() {
     void (async () => {
       try {
         const conn = await getConnection()
-        const result = await groupVariants(conn, drawerColumn)
+        const groupResult = await groupVariants(conn, drawerColumn)
         if (!cancelled) {
           setLoadError(null)
-          setGroups(result)
+          setGroups(groupResult)
           setTargets(
-            Object.fromEntries(result.map((g) => [g.key, g.suggested])),
+            Object.fromEntries(groupResult.map((g) => [g.key, g.suggested])),
           )
+          setSelectedMap(new Map())
+          setManualTarget('')
           setQuickAction(null)
           setQuickCount(0)
         }
@@ -105,6 +108,7 @@ export function TextDrawer() {
     }
   }, [isOpen, drawerColumn, revision])
 
+  // Load manual distinct values, or search results when a query is entered.
   useEffect(() => {
     if (!isOpen || !drawerColumn) return
     let cancelled = false
@@ -205,6 +209,8 @@ export function TextDrawer() {
   const canApplyManual =
     selectedMap.size > 0 && manualTarget.trim().length > 0
 
+  const isSearching = debouncedQuery.trim() !== ''
+
   function toggleValue(v: VariantValue) {
     setSelectedMap((prev) => {
       const next = new Map(prev)
@@ -269,13 +275,11 @@ export function TextDrawer() {
     action: QuickCleanupAction | null
     label: string
   }> = [
-    { action: 'trim', label: 'TRIM' },
-    { action: 'lowercase', label: 'LOWERCASE' },
-    { action: 'uppercase', label: 'UPPERCASE' },
-    { action: null, label: 'NONE' },
-  ]
-
-  const isSearching = debouncedQuery.trim() !== ''
+      { action: 'trim', label: 'TRIM' },
+      { action: 'lowercase', label: 'LOWERCASE' },
+      { action: 'uppercase', label: 'UPPERCASE' },
+      { action: null, label: 'NONE' },
+    ]
 
   return (
     <>
@@ -312,8 +316,10 @@ export function TextDrawer() {
         {/* Scrollable Content */}
         <div className="flex flex-1 flex-col overflow-y-auto p-4">
           {/* 2. Section: CASE AND SPACING VARIATIONS */}
-          <div className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-ink">
-            CASE AND SPACING VARIATIONS
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+              CASE AND SPACING VARIATIONS
+            </span>
           </div>
 
           <div
@@ -326,11 +332,10 @@ export function TextDrawer() {
               role="tab"
               aria-selected={mode === 'auto'}
               onClick={() => setMode('auto')}
-              className={`border-r-[1.5px] border-ink py-1.5 font-mono text-xs uppercase tracking-wider transition-none ${
-                mode === 'auto'
+              className={`border-r-[1.5px] border-ink py-1.5 font-mono text-xs uppercase tracking-wider transition-none ${mode === 'auto'
                   ? 'bg-ink font-bold text-surface'
                   : 'bg-surface font-medium text-muted hover:bg-hover hover:text-ink'
-              }`}
+                }`}
             >
               AUTO
             </button>
@@ -339,11 +344,10 @@ export function TextDrawer() {
               role="tab"
               aria-selected={mode === 'manual'}
               onClick={() => setMode('manual')}
-              className={`py-1.5 font-mono text-xs uppercase tracking-wider transition-none ${
-                mode === 'manual'
+              className={`py-1.5 font-mono text-xs uppercase tracking-wider transition-none ${mode === 'manual'
                   ? 'bg-ink font-bold text-surface'
                   : 'bg-surface font-medium text-muted hover:bg-hover hover:text-ink'
-              }`}
+                }`}
             >
               MANUAL
             </button>
@@ -382,6 +386,7 @@ export function TextDrawer() {
                           {group.values.map((v) => (
                             <span
                               key={v.raw}
+                              title={v.raw}
                               className="border border-ink bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-ink"
                             >
                               {v.raw} ({v.count.toLocaleString()})
@@ -515,11 +520,10 @@ export function TextDrawer() {
                           : btn.action,
                     )
                   }
-                  className={`border-[1.5px] border-ink px-2.5 py-2 text-center font-mono text-xs uppercase transition-none ${
-                    isActive
+                  className={`border-[1.5px] border-ink px-2.5 py-2 text-center font-mono text-xs uppercase transition-none ${isActive
                       ? 'bg-accent font-bold text-ink'
                       : 'bg-surface font-medium text-ink hover:bg-canvas'
-                  }`}
+                    }`}
                 >
                   {btn.label}
                 </button>

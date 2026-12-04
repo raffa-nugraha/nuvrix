@@ -117,3 +117,18 @@ Cluster varian dibentuk otomatis dengan kunci LOWER, TRIM, dan spasi ganda dirap
 ## Baseline bundle Fase 5
 
 Sebelum: JS index 687.98 kB (gzip 195.65 kB), Fase 4. Setelah ECharts dimasukkan langsung tanpa lazy-load: 1,214.44 kB (gzip 373.69 kB). Setelah ChartsView dimuat lazy: JS index 690.43 kB (gzip 196.70 kB), dan ChartsView beserta ECharts di chunk terpisah 525.09 kB (gzip 177.53 kB). Pengguna yang hanya memakai tabel tidak mengunduh ECharts. Chunk ChartsView masih di atas 500 kB, dan ini diterima karena ECharts memang besar meski sudah modular.
+
+## Keputusan lanjutan (sebelum Fase 7)
+
+- Chart: maksimal 20 kategori teratas berdasarkan jumlah baris, sisanya digabung sebagai 'Lainnya'. Ini mengubah PRD F9 yang sebelumnya maksimal 50. Keterangan jumlah kategori ditampilkan di bawah chart.
+- AVG untuk 'Lainnya' dihitung sebagai SUM dibagi COUNT dari kategori sisa, bukan rata-rata dari rata-rata.
+- Tidak ada jenis chart baru selain bar dan line.
+- Mode manual untuk pembentukan cluster varian masuk v1, sebagai tambahan dari mode otomatis. User memilih nilai yang digabung. Tidak ada fuzzy matching.
+
+## Nomor baris tabel
+
+Nomor baris di tabel mengikuti posisi tampilan saat ini (v1). Nomor asli dari file belum disimpan, dan dapat ditambahkan di v1.1 dengan kolom internal.
+
+## Bahasa UI dan label kategori sisa
+
+Teks UI memakai bahasa Inggris sesuai PRD. Kategori sisa diberi label 'Other'.

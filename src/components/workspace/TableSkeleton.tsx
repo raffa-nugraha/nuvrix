@@ -9,7 +9,7 @@ export function TableSkeleton() {
   return (
     <div
       className="border-2 border-ink bg-surface shadow-hard"
-      aria-label="Memuat tabel..."
+      aria-label="Loading table…"
     >
       <div className="border-b-2 border-ink bg-canvas px-3 py-2">
         <div className="grid grid-cols-5 gap-3">

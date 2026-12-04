@@ -1,3 +1,5 @@
+import { useDatasetStore } from '../../store/useDatasetStore'
+
 export type TopBarTab = 'table' | 'charts'
 
 export interface TopBarProps {
@@ -17,7 +19,7 @@ export interface TopBarProps {
 /** Global fixed top bar matching Stitch S2 spec. */
 export function TopBar({
   fileName = 'jakarta_air_quality_2025.csv',
-  healthScore = 76,
+  healthScore,
   activeTab = 'table',
   onTabChange,
   onNewFile,
@@ -28,6 +30,10 @@ export function TopBar({
   onGetRecipe,
   onExport,
 }: TopBarProps) {
+  const storeHealthScore = useDatasetStore((s) => s.healthScore)
+  const displayHealthScore =
+    healthScore !== undefined ? healthScore : storeHealthScore
+
   return (
     <header className="fixed top-0 left-0 w-full h-14 bg-surface border-b-[1.5px] border-ink z-50">
       <div className="w-full h-full px-4 flex items-center justify-between">
@@ -46,7 +52,7 @@ export function TopBar({
             {fileName}
           </div>
           <div className="h-8 px-2 bg-accent text-ink font-mono text-[11px] leading-[14px] border-[1.5px] border-ink flex items-center tracking-wider font-semibold uppercase">
-            DATA HEALTH: {healthScore !== null ? `${healthScore}%` : '--'}
+            DATA HEALTH: {displayHealthScore !== null ? `${displayHealthScore}%` : '--'}
           </div>
         </div>
 
