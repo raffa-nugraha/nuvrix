@@ -144,35 +144,42 @@ export function DataTable({
 
   const columns = useMemo<LegacyColumnDef<Record<string, unknown>>[]>(
     () =>
-      schema.map((col) => ({
-        id: col.name,
-        accessorFn: (row) => row[col.name],
-        header: () => (
-          <div className="flex flex-col gap-0.5">
-            <span className="truncate font-mono text-xs font-bold text-ink">
-              {col.name}
-            </span>
-            <span className="font-mono text-[10px] leading-none uppercase text-muted">
-              {formatColumnType(col.type)}
-            </span>
-          </div>
-        ),
-        cell: (info) => {
-          const val = info.getValue()
-          if (val === null || val === undefined) {
+      schema.map((col) => {
+        const isText = TEXT_TYPE_PATTERN.test(col.type.toUpperCase())
+        return {
+          id: col.name,
+          accessorFn: (row) => row[col.name],
+          header: () => (
+            <div title={col.name} className="flex flex-col gap-0.5">
+              <span className="truncate font-mono text-xs font-bold text-ink">
+                {col.name}
+              </span>
+              <span className="font-mono text-[10px] leading-none uppercase text-muted">
+                {formatColumnType(col.type)}
+              </span>
+            </div>
+          ),
+          cell: (info) => {
+            const val = info.getValue()
+            if (val === null || val === undefined) {
+              return (
+                <span className="inline-block bg-alert-tint px-1.5 py-0.5 font-mono text-xs font-semibold text-alert">
+                  Empty
+                </span>
+              )
+            }
+            const text = String(val)
             return (
-              <span className="inline-block bg-alert-tint px-1.5 py-0.5 font-mono text-xs font-semibold text-alert">
-                Empty
+              <span
+                title={isText ? text : undefined}
+                className="block truncate font-mono text-xs text-ink"
+              >
+                {text}
               </span>
             )
-          }
-          return (
-            <span className="block truncate font-mono text-xs text-ink">
-              {String(val)}
-            </span>
-          )
-        },
-      })),
+          },
+        }
+      }),
     [schema],
   )
 
@@ -194,7 +201,7 @@ export function DataTable({
   if (schemaError) {
     return (
       <div className="border-2 border-ink bg-alert-tint p-4 font-mono text-xs text-alert">
-        Gagal memuat skema tabel: {schemaError}
+        Failed to load table schema: {schemaError}
       </div>
     )
   }
