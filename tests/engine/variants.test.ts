@@ -7,7 +7,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   applyMapping,
   countMappingChanges,
+  countSelectedChanges,
   groupVariants,
+  listDistinctValues,
+  searchDistinctValues,
 } from '../../src/engine/variants'
 
 const require = createRequire(import.meta.url)
@@ -188,5 +191,78 @@ describe('variants: groupVariants & applyMapping', () => {
         jaksel: 'Jaksel',
       }),
     ).toBe(5)
+  })
+
+  it('listDistinctValues mengembalikan 7 nilai non-null berurutan count DESC lalu raw ASC', async () => {
+    const res = await listDistinctValues(conn, 'station')
+    expect(res.totalDistinct).toBe(7)
+    expect(res.values).toEqual([
+      { raw: 'Jakarta Pusat', count: 2 },
+      { raw: 'Jaksel', count: 2 },
+      { raw: '  Jakarta  Pusat  ', count: 1 },
+      { raw: 'Bogor', count: 1 },
+      { raw: 'JAKPUS', count: 1 },
+      { raw: 'jakarta pusat', count: 1 },
+      { raw: 'jaksel ', count: 1 },
+    ])
+
+    const limited = await listDistinctValues(conn, 'station', 3)
+    expect(limited.values).toHaveLength(3)
+    expect(limited.totalDistinct).toBe(7)
+  })
+
+  it('countSelectedChanges hanya menghitung sel terpilih yang berbeda dari target', async () => {
+    const { values } = await listDistinctValues(conn, 'station')
+    expect(
+      countSelectedChanges(values, ['JAKPUS', 'jakarta pusat'], 'Jakarta Pusat'),
+    ).toBe(2)
+    expect(
+      countSelectedChanges(values, ['Jakarta Pusat', 'JAKPUS'], 'Jakarta Pusat'),
+    ).toBe(1)
+  })
+
+  /*
+   * Perhitungan manual searchDistinctValues(conn, 'station', 'jakarta') pada variants.csv:
+   *   ILIKE '%jakarta%' mencocokkan substring case-insensitive:
+   *   1. 'Jakarta Pusat'      (2 baris)
+   *   2. '  Jakarta  Pusat  ' (1 baris)
+   *   3. 'jakarta pusat'      (1 baris)
+   *   Total nilai unik cocok (totalMatches) = 3, dan jumlah total baris = 2 + 1 + 1 = 4.
+   *   ('JAKPUS' tidak mengandung 'jakarta', NULL diabaikan.)
+   */
+  it('searchDistinctValues dengan query jakarta cocok dengan 3 nilai (total 4 baris)', async () => {
+    const res = await searchDistinctValues(conn, 'station', 'jakarta')
+
+    expect(res.totalMatches).toBe(3)
+    expect(res.values).toEqual([
+      { raw: 'Jakarta Pusat', count: 2 },
+      { raw: '  Jakarta  Pusat  ', count: 1 },
+      { raw: 'jakarta pusat', count: 1 },
+    ])
+    const totalRows = res.values.reduce((sum, v) => sum + v.count, 0)
+    expect(totalRows).toBe(4)
+  })
+
+  it('searchDistinctValues meng-escape karakter wildcard % sehingga hasilnya 0', async () => {
+    const res = await searchDistinctValues(conn, 'station', '%')
+    expect(res.totalMatches).toBe(0)
+    expect(res.values).toEqual([])
+  })
+
+  it("searchDistinctValues dengan tanda kutip tunggal O'Brien tidak error dan hasilnya 0", async () => {
+    const res = await searchDistinctValues(conn, 'station', "O'Brien")
+    expect(res.totalMatches).toBe(0)
+    expect(res.values).toEqual([])
+  })
+
+  it('searchDistinctValues dengan query kosong atau spasi saja sama dengan listDistinctValues', async () => {
+    const base = await listDistinctValues(conn, 'station')
+    const emptyRes = await searchDistinctValues(conn, 'station', '')
+    const spaceRes = await searchDistinctValues(conn, 'station', '   ')
+
+    expect(emptyRes.totalMatches).toBe(base.totalDistinct)
+    expect(emptyRes.values).toEqual(base.values)
+    expect(spaceRes.totalMatches).toBe(base.totalDistinct)
+    expect(spaceRes.values).toEqual(base.values)
   })
 })

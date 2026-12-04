@@ -17,6 +17,16 @@ export interface VariantMapping {
   to: string
 }
 
+export interface DistinctValuesResult {
+  values: VariantValue[]
+  totalDistinct: number
+}
+
+export interface SearchDistinctValuesResult {
+  values: VariantValue[]
+  totalMatches: number
+}
+
 function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
 }
@@ -170,4 +180,130 @@ export function countMappingChanges(
     }
   }
   return total
+}
+
+/**
+ * Lists up to `limit` distinct non-null values in a text column ordered by
+ * descending frequency and ascending raw string, plus total distinct count.
+ */
+export async function listDistinctValues(
+  conn: AsyncDuckDBConnection,
+  column: string,
+  limit = 500,
+  tableName = 'dataset',
+): Promise<DistinctValuesResult> {
+  await assertTextColumn(conn, column, tableName, 'listDistinctValues')
+
+  const colIdent = quoteIdent(column)
+  const tableIdent = quoteIdent(tableName)
+  const safeLimit = Math.max(0, Math.floor(limit))
+
+  const [totalRes, rowsRes] = await Promise.all([
+    conn.query(
+      `SELECT COUNT(DISTINCT ${colIdent}) AS cnt FROM ${tableIdent} WHERE ${colIdent} IS NOT NULL`,
+    ),
+    conn.query(
+      `SELECT ${colIdent} AS raw_val, COUNT(*) AS cnt
+       FROM ${tableIdent}
+       WHERE ${colIdent} IS NOT NULL
+       GROUP BY ${colIdent}
+       ORDER BY cnt DESC, raw_val ASC
+       LIMIT ${safeLimit}`,
+    ),
+  ])
+
+  const totalDistinct = Number(
+    (totalRes.toArray()[0] as { cnt: unknown }).cnt,
+  )
+  const values = rowsRes.toArray().map((row) => {
+    const r = row as { raw_val: unknown; cnt: unknown }
+    return {
+      raw: String(r.raw_val),
+      count: Number(r.cnt),
+    }
+  })
+
+  return { values, totalDistinct }
+}
+
+/**
+ * Sums row counts for selected distinct values that differ from `target`.
+ */
+export function countSelectedChanges(
+  values: VariantValue[],
+  selected: Iterable<string>,
+  target: string,
+): number {
+  const selectedSet = selected instanceof Set ? selected : new Set(selected)
+  let total = 0
+  for (const v of values) {
+    if (selectedSet.has(v.raw) && v.raw !== target) {
+      total += v.count
+    }
+  }
+  return total
+}
+
+/**
+ * Searches distinct non-null values in a text column using case-insensitive
+ * `ILIKE '%query%' ESCAPE '\'` on `CAST(col AS VARCHAR)`.
+ * Blank or whitespace-only queries delegate to `listDistinctValues`.
+ */
+export async function searchDistinctValues(
+  conn: AsyncDuckDBConnection,
+  column: string,
+  query: string,
+  limit = 500,
+  tableName = 'dataset',
+): Promise<SearchDistinctValuesResult> {
+  if (query.trim() === '') {
+    const { values, totalDistinct } = await listDistinctValues(
+      conn,
+      column,
+      limit,
+      tableName,
+    )
+    return { values, totalMatches: totalDistinct }
+  }
+
+  await assertTextColumn(conn, column, tableName, 'searchDistinctValues')
+
+  const colIdent = quoteIdent(column)
+  const tableIdent = quoteIdent(tableName)
+  const safeLimit = Math.max(0, Math.floor(limit))
+
+  const escapedLike = query
+    .replace(/\\/g, '\\\\')
+    .replace(/%/g, '\\%')
+    .replace(/_/g, '\\_')
+  const patternSql = escapeSqlString(`%${escapedLike}%`)
+
+  const whereClause = `${colIdent} IS NOT NULL AND CAST(${colIdent} AS VARCHAR) ILIKE ${patternSql} ESCAPE '\\'`
+
+  const [totalRes, rowsRes] = await Promise.all([
+    conn.query(
+      `SELECT COUNT(DISTINCT ${colIdent}) AS cnt FROM ${tableIdent} WHERE ${whereClause}`,
+    ),
+    conn.query(
+      `SELECT ${colIdent} AS raw_val, COUNT(*) AS cnt
+       FROM ${tableIdent}
+       WHERE ${whereClause}
+       GROUP BY ${colIdent}
+       ORDER BY cnt DESC, raw_val ASC
+       LIMIT ${safeLimit}`,
+    ),
+  ])
+
+  const totalMatches = Number(
+    (totalRes.toArray()[0] as { cnt: unknown }).cnt,
+  )
+  const values = rowsRes.toArray().map((row) => {
+    const r = row as { raw_val: unknown; cnt: unknown }
+    return {
+      raw: String(r.raw_val),
+      count: Number(r.cnt),
+    }
+  })
+
+  return { values, totalMatches }
 }
