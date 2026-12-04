@@ -9,6 +9,13 @@ import { applyMapping, type VariantMapping } from '../engine/variants'
 export type DrawerColumnType = 'numeric' | 'text'
 export type WorkspaceView = 'table' | 'charts'
 
+export interface ChartConfig {
+  chartType: 'bar' | 'line'
+  xColumn: string
+  yColumn: string
+  agg: string
+}
+
 export interface DatasetState {
   file: File | null
   steps: CleanStep[]
@@ -21,8 +28,10 @@ export interface DatasetState {
   drawerColumn: string | null
   drawerType: DrawerColumnType | null
   exportOpen: boolean
+  chartConfig: ChartConfig | null
   setFile: (file: File, rowCount?: number) => void
   setView: (view: WorkspaceView) => void
+  setChartConfig: (config: ChartConfig | null) => void
   setLoadSuccess: (rowCount: number) => void
   setLoadError: (error: string | null) => void
   loadSample: () => Promise<void>
@@ -49,6 +58,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   drawerColumn: null,
   drawerType: null,
   exportOpen: false,
+  chartConfig: null,
 
   setFile: (file, rowCount = 0) =>
     set((state) => ({
@@ -61,10 +71,13 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       drawerColumn: null,
       drawerType: null,
       exportOpen: false,
+      chartConfig: null,
       revision: state.revision + 1,
     })),
 
   setView: (view) => set({ view }),
+
+  setChartConfig: (chartConfig) => set({ chartConfig }),
 
   setLoadSuccess: (rowCount) =>
     set((state) => ({
@@ -84,6 +97,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       drawerColumn: null,
       drawerType: null,
       exportOpen: false,
+      chartConfig: null,
     }),
 
   loadSample: async () => {
@@ -113,6 +127,7 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       drawerColumn: null,
       drawerType: null,
       exportOpen: false,
+      chartConfig: null,
       revision: state.revision + 1,
     }))
     try {

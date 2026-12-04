@@ -34,13 +34,22 @@ function isCategoryLimitError(err: unknown): boolean {
 export function ChartsView() {
   const revision = useDatasetStore((s) => s.revision)
   const rowCount = useDatasetStore((s) => s.rowCount)
+  const chartConfig = useDatasetStore((s) => s.chartConfig)
+  const setChartConfig = useDatasetStore((s) => s.setChartConfig)
 
-  const [chartType, setChartType] = useState<ChartType>('bar')
+  const [chartType, setChartType] = useState<ChartType>(
+    chartConfig?.chartType ?? 'bar',
+  )
   const [xOptions, setXOptions] = useState<string[]>([])
   const [yOptions, setYOptions] = useState<string[]>([])
-  const [xColumn, setXColumn] = useState('')
-  const [yColumn, setYColumn] = useState('')
-  const [agg, setAgg] = useState<AggregateOp>('avg')
+  const [xColumn, setXColumn] = useState(chartConfig?.xColumn ?? '')
+  const [yColumn, setYColumn] = useState(chartConfig?.yColumn ?? '')
+  const [agg, setAgg] = useState<AggregateOp>(() => {
+    const savedAgg = chartConfig?.agg
+    return AGG_OPTIONS.some((o) => o.value === savedAgg)
+      ? (savedAgg as AggregateOp)
+      : 'avg'
+  })
 
   const [data, setData] = useState<AggregatePoint[]>([])
   const [chartError, setChartError] = useState<string | null>(null)
@@ -115,6 +124,32 @@ export function ChartsView() {
         if (cancelled) return
         setXOptions(nextX)
         setYOptions(nextY)
+
+        const saved = useDatasetStore.getState().chartConfig
+        if (saved) {
+          const validSaved =
+            nextX.includes(saved.xColumn) &&
+            nextY.includes(saved.yColumn) &&
+            AGG_OPTIONS.some((o) => o.value === saved.agg)
+
+          if (validSaved) {
+            const savedAgg = saved.agg as AggregateOp
+            setChartType(saved.chartType)
+            setXColumn(saved.xColumn)
+            setYColumn(saved.yColumn)
+            setAgg(savedAgg)
+            void loadChart(saved.xColumn, saved.yColumn, savedAgg)
+          } else {
+            setChartConfig(null)
+            setChartType('bar')
+            setXColumn('')
+            setYColumn('')
+            setAgg('avg')
+            setData([])
+            setChartError(null)
+          }
+          return
+        }
 
         const resolvedX = nextX.includes(xColumn) ? xColumn : (nextX[0] ?? '')
         const resolvedY = nextY.includes(yColumn) ? yColumn : (nextY[0] ?? '')
@@ -361,7 +396,10 @@ export function ChartsView() {
           <button
             type="button"
             disabled={loadingChart || !xColumn || !yColumn}
-            onClick={() => void loadChart(xColumn, yColumn, agg)}
+            onClick={() => {
+              setChartConfig({ chartType, xColumn, yColumn, agg })
+              void loadChart(xColumn, yColumn, agg)
+            }}
             className="flex h-11 w-full items-center justify-center gap-1 border-[1.5px] border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard transition-none hover:bg-accent hover:text-ink disabled:pointer-events-none disabled:opacity-40"
           >
             UPDATE CHART ↗
@@ -413,7 +451,7 @@ export function ChartsView() {
               {loadingChart && (
                 <div className="absolute inset-0 flex items-center justify-center bg-surface/80 p-4">
                   <p className="font-mono text-xs text-muted">
-                    Menghitung agregasi...
+                    Calculating aggregation…
                   </p>
                 </div>
               )}
