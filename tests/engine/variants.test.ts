@@ -7,7 +7,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   applyMapping,
   countMappingChanges,
+  countSelectedChanges,
   groupVariants,
+  listDistinctValues,
 } from '../../src/engine/variants'
 
 const require = createRequire(import.meta.url)
@@ -188,5 +190,57 @@ describe('variants: groupVariants & applyMapping', () => {
         jaksel: 'Jaksel',
       }),
     ).toBe(5)
+  })
+
+  /*
+   * Urutan listDistinctValues pada variants.csv (ORDER BY count DESC, raw ASC, NULL diabaikan):
+   *   count = 2: 'Jakarta Pusat' (2), 'Jaksel' (2) -> 'Jakarta Pusat' < 'Jaksel' ('a' < 's')
+   *   count = 1:
+   *     1. '  Jakarta  Pusat  ' (diawali spasi ASCII 32)
+   *     2. 'Bogor'              ('B' ASCII 66)
+   *     3. 'JAKPUS'             ('J','A' ASCII 74, 65)
+   *     4. 'jakarta pusat'      ('j','a' ASCII 106, 97)
+   *     5. 'jaksel '            ('j','a','k','s')
+   *   Baris id=10 (NULL) tidak masuk, sehingga totalDistinct = 7.
+   */
+  it('listDistinctValues mengembalikan 7 nilai non-null dengan urutan count DESC lalu raw ASC', async () => {
+    const res = await listDistinctValues(conn, 'station')
+
+    expect(res.totalDistinct).toBe(7)
+    expect(res.values).toEqual([
+      { raw: 'Jakarta Pusat', count: 2 },
+      { raw: 'Jaksel', count: 2 },
+      { raw: '  Jakarta  Pusat  ', count: 1 },
+      { raw: 'Bogor', count: 1 },
+      { raw: 'JAKPUS', count: 1 },
+      { raw: 'jakarta pusat', count: 1 },
+      { raw: 'jaksel ', count: 1 },
+    ])
+    expect(res.values.every((v) => v.raw !== '' && v.raw !== 'null')).toBe(true)
+  })
+
+  it('listDistinctValues dengan limit = 3 mengembalikan 3 nilai tetapi totalDistinct tetap 7', async () => {
+    const res = await listDistinctValues(conn, 'station', 3)
+
+    expect(res.values).toHaveLength(3)
+    expect(res.totalDistinct).toBe(7)
+    expect(res.values).toEqual([
+      { raw: 'Jakarta Pusat', count: 2 },
+      { raw: 'Jaksel', count: 2 },
+      { raw: '  Jakarta  Pusat  ', count: 1 },
+    ])
+  })
+
+  it('countSelectedChanges menghitung sel terpilih yang berbeda dari target', async () => {
+    const { values } = await listDistinctValues(conn, 'station')
+
+    expect(
+      countSelectedChanges(values, ['JAKPUS', 'jakarta pusat'], 'Jakarta Pusat'),
+    ).toBe(2)
+
+    // 'Jakarta Pusat' sama dengan target sehingga tidak dihitung; hanya 'JAKPUS' (1) yang dihitung
+    expect(
+      countSelectedChanges(values, ['Jakarta Pusat', 'JAKPUS'], 'Jakarta Pusat'),
+    ).toBe(1)
   })
 })
