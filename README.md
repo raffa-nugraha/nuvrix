@@ -49,6 +49,7 @@ Architectural and design notes are recorded in [DECISIONS.md](DECISIONS.md).
 ## Privacy
 
 Uploaded CSV files stay on your device and are never sent to any server. All parsing, auditing, cleaning, charting, and exporting run locally inside your browser via DuckDB-Wasm.
+See `docs/network-privacy.png` for network activity during a CSV upload: no request sends the file contents to any server.
 
 To verify this yourself:
 
