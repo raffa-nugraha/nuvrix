@@ -36,7 +36,6 @@ const ROW_HEIGHT = 36
 const PAGE_SIZE = 100
 const OVERSCAN = 10
 const COL_WIDTH = 180
-const ROW_NUM_WIDTH = 56
 
 function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
@@ -212,7 +211,11 @@ export function DataTable({
     return <TableSkeleton />
   }
 
-  const totalWidth = ROW_NUM_WIDTH + schema.length * COL_WIDTH
+  const rowNumWidth = Math.max(
+    56,
+    String(rowCount.toLocaleString()).length * 9 + 24,
+  )
+  const totalWidth = rowNumWidth + schema.length * COL_WIDTH
   const tableRows = table.getRowModel().rows
   const firstVisibleRow =
     rowCount > 0 && virtualItems.length > 0 ? virtualItems[0].index + 1 : 0
@@ -233,8 +236,8 @@ export function DataTable({
             {table.getHeaderGroups().map((headerGroup) => (
               <div key={headerGroup.id} className="flex">
                 <div
-                  style={{ width: `${ROW_NUM_WIDTH}px` }}
-                  className="sticky left-0 z-30 flex shrink-0 items-center border-r border-ink/20 bg-canvas px-3 py-2 font-mono text-xs font-bold text-muted"
+                  style={{ width: `${rowNumWidth}px` }}
+                  className="sticky left-0 z-30 flex shrink-0 items-center whitespace-nowrap border-r border-ink/20 bg-canvas px-3 py-2 font-mono text-xs font-bold text-muted"
                 >
                   #
                 </div>
@@ -280,8 +283,8 @@ export function DataTable({
                   className="flex items-center border-b border-ink/15 bg-surface hover:bg-canvas"
                 >
                   <div
-                    style={{ width: `${ROW_NUM_WIDTH}px` }}
-                    className="sticky left-0 z-10 flex h-full shrink-0 items-center justify-end border-r border-ink/20 bg-canvas px-3 font-mono text-xs tabular-nums text-muted"
+                    style={{ width: `${rowNumWidth}px` }}
+                    className="sticky left-0 z-10 flex h-full shrink-0 items-center justify-end whitespace-nowrap border-r border-ink/20 bg-canvas px-3 font-mono text-xs tabular-nums text-muted"
                   >
                     {(virtualRow.index + 1).toLocaleString()}
                   </div>
