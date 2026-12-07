@@ -1,5 +1,6 @@
 import * as duckdb from '@duckdb/duckdb-wasm'
 import { applyFix, type CleanAction } from './clean'
+import { getActiveFileName } from './db'
 import { applyMapping, type VariantMapping } from './variants'
 
 export type CleanStep =
@@ -16,20 +17,12 @@ export async function replaySteps(
   file: File,
   steps: CleanStep[],
 ): Promise<number> {
-  if (typeof FileReader !== 'undefined') {
-    await conn.bindings.registerFileHandle(
-      'data.csv',
-      file,
-      duckdb.DuckDBDataProtocol.BROWSER_FILEREADER,
-      true,
-    )
-  } else {
-    const buffer = new Uint8Array(await file.arrayBuffer())
-    await conn.bindings.registerFileBuffer('data.csv', buffer)
-  }
+  const fileName = getActiveFileName()
+  const buffer = new Uint8Array(await file.arrayBuffer())
+  await conn.bindings.registerFileBuffer(fileName, buffer)
 
   await conn.query(
-    `CREATE OR REPLACE TABLE dataset AS SELECT * FROM read_csv_auto('data.csv')`,
+    `CREATE OR REPLACE TABLE dataset AS SELECT * FROM read_csv_auto('${fileName}')`,
   )
 
   for (const step of steps) {
