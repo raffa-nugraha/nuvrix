@@ -48,8 +48,9 @@ Architectural and design notes are recorded in [DECISIONS.md](DECISIONS.md).
 
 ## Privacy
 
-Uploaded CSV files stay on your device and are never sent to any server. All parsing, auditing, cleaning, charting, and exporting run locally inside your browser via DuckDB-Wasm.
-See `docs/network-privacy.png` for network activity during a CSV upload: no request sends the file contents to any server.
+NUVRIX runs entirely in your browser. Your CSV file is read into browser memory and processed by DuckDB-Wasm locally. The file is never uploaded to any server.
+
+For transparency: because the file is read into memory before DuckDB processes it, files are limited to 100 MB. See `docs/network-privacy.png` for network activity during a CSV upload, which shows no request sends the file contents to any server.
 
 To verify this yourself:
 

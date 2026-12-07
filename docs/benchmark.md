@@ -50,3 +50,7 @@ For 100,000 rows the cold start was 2,857 ms. For 250,000 and 500,000 rows, Duck
 - Memory was measured for 500,000 rows only, and only once.
 - Results are timings from file selection to audit display. They are not a claim about any other operation.
 - The audit and histogram target in PRD section 1.8 (3 seconds for the same dataset) was met in this test for all three sizes.
+
+## Real-world dataset (not timed)
+
+A real public dataset (`olist_geolocation_dataset.csv`, about 61 MB, from Kaggle) loads and displays correctly after the buffer-based loading fix in commit `0192b96`. This dataset has not been timed with the same method as the synthetic files above, so no timing is claimed for it.
