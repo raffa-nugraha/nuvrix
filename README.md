@@ -1,5 +1,7 @@
 # NUVRIX
 
+**Live demo:** https://nuvrix-sigma.vercel.app/
+
 ## What it does
 
 NUVRIX checks CSV data quality, cleans problem values, and shows the effect of fixes. All processing runs in the browser.
