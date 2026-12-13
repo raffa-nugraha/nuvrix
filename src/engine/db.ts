@@ -6,8 +6,15 @@ import ehWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url'
 import coiWasm from '@duckdb/duckdb-wasm/dist/duckdb-coi.wasm?url'
 import coiWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-coi.worker.js?url'
 import coiPthreadWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-coi.pthread.worker.js?url'
+import { audit } from './audit'
 
-const MAX_FILE_BYTES = 100 * 1024 * 1024
+export const MAX_FILE_BYTES = 100 * 1024 * 1024
+
+export type LoadStage = 'reading' | 'building' | 'auditing'
+export type LoadStageCallback = (
+  stage: LoadStage,
+  progress: number | null,
+) => void
 
 const bundles: duckdb.DuckDBBundles = {
   mvp: { mainModule: mvpWasm, mainWorker: mvpWorker },
@@ -41,24 +48,62 @@ export function getDb(): Promise<duckdb.AsyncDuckDB> {
   return dbPromise
 }
 
+async function readFileWithProgress(
+  file: File,
+  onStage?: LoadStageCallback,
+): Promise<Uint8Array> {
+  const totalBytes = file.size
+  onStage?.('reading', totalBytes > 0 ? 0 : 1)
+
+  const reader = file.stream().getReader()
+  const chunks: Uint8Array[] = []
+  let bytesRead = 0
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (value) {
+      chunks.push(value)
+      bytesRead += value.byteLength
+      const progress =
+        totalBytes > 0 ? Math.min(1, bytesRead / totalBytes) : 1
+      onStage?.('reading', progress)
+    }
+  }
+
+  if (bytesRead === 0 || totalBytes === 0) {
+    onStage?.('reading', 1)
+  }
+
+  const combined = new Uint8Array(bytesRead)
+  let offset = 0
+  for (const chunk of chunks) {
+    combined.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return combined
+}
+
 async function runLoadCsv(
   file: File,
+  onStage?: LoadStageCallback,
 ): Promise<{ rows: number; ms: number }> {
   if (file.size > MAX_FILE_BYTES) {
     throw new Error('File is larger than 100 MB. Please choose a smaller file.')
   }
 
   const start = performance.now()
-  const db = await getDb()
+  const bytes = await readFileWithProgress(file, onStage)
 
+  const db = await getDb()
   const prevFileName = activeFileName
   fileCounter += 1
   const nextFileName = `csv_${fileCounter}.csv`
   let registered = false
 
   try {
-    const buffer = await file.arrayBuffer()
-    await db.registerFileBuffer(nextFileName, new Uint8Array(buffer))
+    onStage?.('building', null)
+    await db.registerFileBuffer(nextFileName, bytes)
     registered = true
 
     const conn = await db.connect()
@@ -67,8 +112,11 @@ async function runLoadCsv(
       await conn.query(
         `CREATE OR REPLACE TABLE dataset AS SELECT * FROM read_csv_auto('${nextFileName}')`,
       )
+
+      onStage?.('auditing', null)
       const result = await conn.query(`SELECT COUNT(*) AS n FROM dataset`)
       rows = Number((result.toArray()[0] as { n: unknown }).n)
+      await audit(conn, 'dataset')
     } finally {
       await conn.close()
     }
@@ -100,8 +148,11 @@ async function runLoadCsv(
   }
 }
 
-export function loadCsv(file: File): Promise<{ rows: number; ms: number }> {
-  const task = loadQueue.then(() => runLoadCsv(file))
+export function loadCsv(
+  file: File,
+  onStage?: LoadStageCallback,
+): Promise<{ rows: number; ms: number }> {
+  const task = loadQueue.then(() => runLoadCsv(file, onStage))
   loadQueue = task.catch(() => undefined)
   return task
 }

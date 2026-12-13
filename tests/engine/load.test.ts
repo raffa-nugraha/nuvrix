@@ -149,16 +149,57 @@ describe('loadCsv sequential & concurrent loading', () => {
     expect(res.rows).toBe(1200)
   })
 
-  it('rejects files larger than 100 MB before reading arrayBuffer', async () => {
+  it('rejects files larger than 100 MB before reading stream or arrayBuffer and without calling onStage', async () => {
     const oversizedFile = new File(['a'], 'huge.csv', { type: 'text/csv' })
     Object.defineProperty(oversizedFile, 'size', {
       value: 100 * 1024 * 1024 + 1,
     })
     const arrayBufferSpy = vi.spyOn(oversizedFile, 'arrayBuffer')
+    const streamSpy = vi.spyOn(oversizedFile, 'stream')
+    const onStage = vi.fn()
 
-    await expect(loadCsv(oversizedFile)).rejects.toThrow(
+    await expect(loadCsv(oversizedFile, onStage)).rejects.toThrow(
       'File is larger than 100 MB. Please choose a smaller file.',
     )
     expect(arrayBufferSpy).not.toHaveBeenCalled()
+    expect(streamSpy).not.toHaveBeenCalled()
+    expect(onStage).not.toHaveBeenCalled()
+  })
+
+  it('reports reading (0..1), building (null), and auditing (null) stages via onStage callback', async () => {
+    const quotedBytes = fs.readFileSync(
+      path.resolve(__dirname, 'fixtures/quoted.csv'),
+    )
+    const quotedFile = new File([quotedBytes], 'quoted.csv', {
+      type: 'text/csv',
+    })
+    const events: Array<{ stage: string; progress: number | null }> = []
+
+    const res = await loadCsv(quotedFile, (stage, progress) => {
+      events.push({ stage, progress })
+    })
+
+    expect(res.rows).toBe(1200)
+
+    const readingEvents = events.filter((e) => e.stage === 'reading')
+    const buildingEvents = events.filter((e) => e.stage === 'building')
+    const auditingEvents = events.filter((e) => e.stage === 'auditing')
+
+    expect(readingEvents.length).toBeGreaterThan(0)
+    for (const ev of readingEvents) {
+      expect(typeof ev.progress).toBe('number')
+      expect(ev.progress!).toBeGreaterThanOrEqual(0)
+      expect(ev.progress!).toBeLessThanOrEqual(1)
+    }
+    expect(readingEvents[readingEvents.length - 1].progress).toBe(1)
+
+    expect(buildingEvents).toEqual([{ stage: 'building', progress: null }])
+    expect(auditingEvents).toEqual([{ stage: 'auditing', progress: null }])
+
+    const lastReadingIdx = events.findLastIndex((e) => e.stage === 'reading')
+    const buildingIdx = events.findIndex((e) => e.stage === 'building')
+    const auditingIdx = events.findIndex((e) => e.stage === 'auditing')
+    expect(lastReadingIdx).toBeLessThan(buildingIdx)
+    expect(buildingIdx).toBeLessThan(auditingIdx)
   })
 })

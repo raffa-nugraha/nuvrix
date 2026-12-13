@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { applyFix, type CleanAction } from '../engine/clean'
-import { loadCsv } from '../engine/db'
+import { loadCsv, type LoadStage } from '../engine/db'
 import { replaySteps, type CleanStep } from '../engine/replay'
 import { generateSampleCsv } from '../engine/sampleGenerator'
 import { getConnection } from '../engine/session'
@@ -24,6 +24,8 @@ export interface DatasetState {
   revision: number
   view: WorkspaceView
   loading: boolean
+  loadStage: LoadStage | null
+  loadProgress: number | null
   loadError: string | null
   busy: boolean
   drawerColumn: string | null
@@ -33,6 +35,7 @@ export interface DatasetState {
   setFile: (file: File, rowCount?: number) => void
   setView: (view: WorkspaceView) => void
   setChartConfig: (config: ChartConfig | null) => void
+  setLoadStage: (stage: LoadStage | null, progress: number | null) => void
   setLoadSuccess: (rowCount: number) => void
   setHealthScore: (score: number | null) => void
   setLoadError: (error: string | null) => void
@@ -56,6 +59,8 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
   revision: 0,
   view: 'table',
   loading: false,
+  loadStage: null,
+  loadProgress: null,
   loadError: null,
   busy: false,
   drawerColumn: null,
@@ -71,6 +76,8 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       healthScore: null,
       view: 'table',
       loading: rowCount === 0,
+      loadStage: rowCount === 0 ? 'reading' : null,
+      loadProgress: rowCount === 0 ? 0 : null,
       loadError: null,
       drawerColumn: null,
       drawerType: null,
@@ -83,10 +90,14 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
 
   setChartConfig: (chartConfig) => set({ chartConfig }),
 
+  setLoadStage: (loadStage, loadProgress) => set({ loadStage, loadProgress }),
+
   setLoadSuccess: (rowCount) =>
     set((state) => ({
       rowCount,
       loading: false,
+      loadStage: null,
+      loadProgress: null,
       loadError: null,
       revision: state.revision + 1,
     })),
@@ -100,6 +111,8 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       rowCount: 0,
       healthScore: null,
       loading: false,
+      loadStage: null,
+      loadProgress: null,
       loadError: error,
       drawerColumn: null,
       drawerType: null,
@@ -116,7 +129,9 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
         { type: 'text/csv' },
       )
       get().setFile(sampleFile)
-      const { rows } = await loadCsv(sampleFile)
+      const { rows } = await loadCsv(sampleFile, (stage, progress) => {
+        get().setLoadStage(stage, progress)
+      })
       get().setLoadSuccess(rows)
     } catch (err) {
       get().setLoadError(`Failed to load sample CSV: ${String(err)}`)
@@ -131,6 +146,8 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
       healthScore: null,
       view: 'table',
       loading: false,
+      loadStage: null,
+      loadProgress: null,
       loadError: null,
       drawerColumn: null,
       drawerType: null,

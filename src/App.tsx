@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from 'react'
-import { loadCsv } from './engine/db'
+import { loadCsv, MAX_FILE_BYTES } from './engine/db'
 import { Badge } from './components/shared/Badge'
 import { Button } from './components/shared/Button'
 import { Card } from './components/shared/Card'
@@ -12,7 +12,7 @@ import { Landing } from './components/landing/Landing'
 import { ExportModal } from './components/modals/ExportModal'
 import { AuditPanel } from './components/workspace/AuditPanel'
 import { DataTable } from './components/workspace/DataTable'
-import { TableSkeleton } from './components/workspace/TableSkeleton'
+import { LoadingOverlay } from './components/workspace/LoadingOverlay'
 import { useDatasetStore } from './store/useDatasetStore'
 
 const ChartsView = lazy(() =>
@@ -149,10 +149,13 @@ function NuvrixApp() {
   const view = useDatasetStore((s) => s.view)
   const setView = useDatasetStore((s) => s.setView)
   const loading = useDatasetStore((s) => s.loading)
+  const loadStage = useDatasetStore((s) => s.loadStage)
+  const loadProgress = useDatasetStore((s) => s.loadProgress)
   const loadError = useDatasetStore((s) => s.loadError)
   const steps = useDatasetStore((s) => s.steps)
   const busy = useDatasetStore((s) => s.busy)
   const setFile = useDatasetStore((s) => s.setFile)
+  const setLoadStage = useDatasetStore((s) => s.setLoadStage)
   const setLoadSuccess = useDatasetStore((s) => s.setLoadSuccess)
   const setLoadError = useDatasetStore((s) => s.setLoadError)
   const clearFile = useDatasetStore((s) => s.clearFile)
@@ -162,9 +165,13 @@ function NuvrixApp() {
   const [newFileConfirmOpen, setNewFileConfirmOpen] = useState(false)
 
   async function handleFile(selected: File) {
+    if (selected.size > MAX_FILE_BYTES) {
+      setLoadError('File is larger than 100 MB. Please choose a smaller file.')
+      return
+    }
     setFile(selected)
     try {
-      const { rows } = await loadCsv(selected)
+      const { rows } = await loadCsv(selected, setLoadStage)
       setLoadSuccess(rows)
     } catch (err) {
       setLoadError(`Failed to load CSV: ${String(err)}`)
@@ -197,11 +204,7 @@ function NuvrixApp() {
 
       {view === 'charts' ? (
         <main className="w-full flex-1 pt-14 pb-8 min-h-0 overflow-y-auto">
-          {loading ? (
-            <div className="p-6">
-              <TableSkeleton />
-            </div>
-          ) : (
+          {!loading && (
             <Suspense
               fallback={
                 <div className="p-6 font-mono text-xs text-muted">
@@ -222,14 +225,21 @@ function NuvrixApp() {
               <AuditPanel version={revision} />
             )}
             <div className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
-              {loading ? (
-                <TableSkeleton />
-              ) : (
+              {!loading && (
                 <DataTable rowCount={rowCount} version={revision} />
               )}
             </div>
           </div>
         </main>
+      )}
+
+      {loading && (
+        <LoadingOverlay
+          fileName={file.name}
+          fileSize={file.size}
+          stage={loadStage}
+          progress={loadProgress}
+        />
       )}
 
       <NumericDrawer />
