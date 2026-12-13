@@ -141,4 +141,13 @@ describe('fetchPage(conn, offset, limit)', () => {
       { station: 'DKI6', pm25: 60 },
     ])
   })
+
+  it('offset di luar batas mengembalikan array kosong tanpa error, dan panggilan kedua untuk halaman yang sama mengembalikan data identik', async () => {
+    const outOfBounds = await fetchPage(conn, 500, 10)
+    expect(outOfBounds).toEqual([])
+
+    const firstCall = await fetchPage(conn, 0, 3)
+    const secondCall = await fetchPage(conn, 0, 3)
+    expect(secondCall).toEqual(firstCall)
+  })
 })

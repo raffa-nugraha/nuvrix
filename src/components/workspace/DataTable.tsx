@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flexRender } from '@tanstack/react-table'
 import {
   getCoreRowModel,
@@ -36,6 +36,12 @@ const ROW_HEIGHT = 36
 const PAGE_SIZE = 100
 const OVERSCAN = 10
 const COL_WIDTH = 180
+const RETRY_DELAYS_MS = [500, 1000, 2000] as const
+
+interface PageErrorState {
+  message: string
+  exhausted: boolean
+}
 
 function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`
@@ -49,21 +55,119 @@ export function DataTable({
   const scrollRef = useRef<HTMLDivElement>(null)
   const [schema, setSchema] = useState<ColumnSchema[]>([])
   const [schemaError, setSchemaError] = useState<string | null>(null)
+  const [pageErrors, setPageErrors] = useState<Map<number, PageErrorState>>(
+    () => new Map(),
+  )
   const [renderTick, setRenderTick] = useState(0)
 
   const rowCacheRef = useRef<Map<number, Record<string, unknown>>>(new Map())
   const loadedPagesRef = useRef<Set<number>>(new Set())
   const inFlightPagesRef = useRef<Set<number>>(new Set())
+  const failedPagesRef = useRef<Set<number>>(new Set())
+  const retryTimersRef = useRef<Map<number, number>>(new Map())
   const activeGenerationRef = useRef(0)
+
+  const clearRetryTimers = useCallback(() => {
+    for (const timerId of retryTimersRef.current.values()) {
+      window.clearTimeout(timerId)
+    }
+    retryTimersRef.current.clear()
+  }, [])
+
+  const loadPage = useCallback(
+    function runLoadPage(page: number, generation: number, attempt = 0) {
+      if (
+        activeGenerationRef.current !== generation ||
+        loadedPagesRef.current.has(page) ||
+        inFlightPagesRef.current.has(page)
+      ) {
+        return
+      }
+
+      const pendingTimer = retryTimersRef.current.get(page)
+      if (pendingTimer !== undefined) {
+        window.clearTimeout(pendingTimer)
+        retryTimersRef.current.delete(page)
+      }
+
+      inFlightPagesRef.current.add(page)
+      const offset = page * PAGE_SIZE
+
+      void (async () => {
+        try {
+          const conn = await getConnection()
+          const rows = await fetchPage(conn, offset, PAGE_SIZE, tableName)
+          if (activeGenerationRef.current !== generation) return
+          rows.forEach((row, idx) => {
+            rowCacheRef.current.set(offset + idx, row)
+          })
+          loadedPagesRef.current.add(page)
+          failedPagesRef.current.delete(page)
+          setPageErrors((prev) => {
+            if (!prev.has(page)) return prev
+            const next = new Map(prev)
+            next.delete(page)
+            return next
+          })
+          setRenderTick((t) => t + 1)
+        } catch (err) {
+          if (activeGenerationRef.current !== generation) return
+          const message = String(err)
+          const hasNextRetry = attempt < RETRY_DELAYS_MS.length
+          if (!hasNextRetry) {
+            failedPagesRef.current.add(page)
+          }
+          setPageErrors((prev) => {
+            const next = new Map(prev)
+            next.set(page, { message, exhausted: !hasNextRetry })
+            return next
+          })
+          if (hasNextRetry) {
+            const delay = RETRY_DELAYS_MS[attempt]
+            const timerId = window.setTimeout(() => {
+              retryTimersRef.current.delete(page)
+              if (activeGenerationRef.current === generation) {
+                runLoadPage(page, generation, attempt + 1)
+              }
+            }, delay)
+            retryTimersRef.current.set(page, timerId)
+          }
+        } finally {
+          if (activeGenerationRef.current === generation) {
+            inFlightPagesRef.current.delete(page)
+          }
+        }
+      })()
+    },
+    [tableName],
+  )
+
+  const handleRetryPage = useCallback(
+    (page: number) => {
+      const generation = activeGenerationRef.current
+      failedPagesRef.current.delete(page)
+      setPageErrors((prev) => {
+        if (!prev.has(page)) return prev
+        const next = new Map(prev)
+        next.delete(page)
+        return next
+      })
+      loadPage(page, generation, 0)
+    },
+    [loadPage],
+  )
 
   // Reset caches and fetch column schema via DESCRIBE whenever table or version changes.
   useEffect(() => {
     const generation = ++activeGenerationRef.current
+    clearRetryTimers()
     rowCacheRef.current = new Map()
     loadedPagesRef.current = new Set()
     inFlightPagesRef.current = new Set()
+    failedPagesRef.current = new Set()
     setSchema([])
     setSchemaError(null)
+    setPageErrors(new Map())
     setRenderTick((t) => t + 1)
 
     let cancelled = false
@@ -88,8 +192,9 @@ export function DataTable({
 
     return () => {
       cancelled = true
+      clearRetryTimers()
     }
-  }, [tableName, version, rowCount])
+  }, [tableName, version, rowCount, clearRetryTimers])
 
   const rowVirtualizer = useVirtualizer({
     count: rowCount,
@@ -115,32 +220,16 @@ export function DataTable({
     for (let page = startPage; page <= endPage; page++) {
       if (
         loadedPagesRef.current.has(page) ||
-        inFlightPagesRef.current.has(page)
+        inFlightPagesRef.current.has(page) ||
+        retryTimersRef.current.has(page) ||
+        failedPagesRef.current.has(page)
       ) {
         continue
       }
 
-      inFlightPagesRef.current.add(page)
-      const offset = page * PAGE_SIZE
-
-      void (async () => {
-        try {
-          const conn = await getConnection()
-          const rows = await fetchPage(conn, offset, PAGE_SIZE, tableName)
-          if (activeGenerationRef.current !== generation) return
-          rows.forEach((row, idx) => {
-            rowCacheRef.current.set(offset + idx, row)
-          })
-          loadedPagesRef.current.add(page)
-          setRenderTick((t) => t + 1)
-        } finally {
-          if (activeGenerationRef.current === generation) {
-            inFlightPagesRef.current.delete(page)
-          }
-        }
-      })()
+      loadPage(page, generation, 0)
     }
-  }, [virtualItems, schema.length, rowCount, tableName, version])
+  }, [virtualItems, schema.length, rowCount, tableName, version, loadPage])
 
   const columns = useMemo<LegacyColumnDef<Record<string, unknown>>[]>(
     () =>
@@ -269,6 +358,9 @@ export function DataTable({
             {virtualItems.map((virtualRow, idx) => {
               const isLoaded = rowCacheRef.current.has(virtualRow.index)
               const row = tableRows[idx]
+              const page = Math.floor(virtualRow.index / PAGE_SIZE)
+              const pageErr = pageErrors.get(page)
+              const isPageFailed = Boolean(pageErr?.exhausted)
               return (
                 <div
                   key={virtualRow.key}
@@ -306,15 +398,35 @@ export function DataTable({
                         </div>
                       )
                     })
-                    : schema.map((col) => (
-                      <div
-                        key={col.name}
-                        style={{ width: `${COL_WIDTH}px` }}
-                        className="flex h-full shrink-0 items-center border-r border-ink/15 px-3 font-mono text-xs text-muted last:border-r-0"
-                      >
-                        ...
-                      </div>
-                    ))}
+                    : isPageFailed
+                      ? schema.map((col, colIdx) => (
+                        <div
+                          key={col.name}
+                          style={{ width: `${COL_WIDTH}px` }}
+                          title={pageErr?.message}
+                          className="flex h-full shrink-0 items-center justify-between gap-2 border-r border-ink/15 bg-alert-tint px-3 font-mono text-xs text-alert last:border-r-0"
+                        >
+                          <span className="truncate">Failed to load</span>
+                          {colIdx === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRetryPage(page)}
+                              className="shrink-0 border border-ink bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase leading-none text-ink transition-none hover:bg-accent"
+                            >
+                              RETRY
+                            </button>
+                          )}
+                        </div>
+                      ))
+                      : schema.map((col) => (
+                        <div
+                          key={col.name}
+                          style={{ width: `${COL_WIDTH}px` }}
+                          className="flex h-full shrink-0 items-center border-r border-ink/15 px-3 last:border-r-0"
+                        >
+                          <div className="h-3.5 w-3/4 bg-canvas animate-pulse" />
+                        </div>
+                      ))}
                 </div>
               )
             })}
