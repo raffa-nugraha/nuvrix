@@ -1,4 +1,7 @@
 # NUVRIX
+https://github.com/user-attachments/assets/29611e43-8530-4fbb-a3ff-65c714b9a0c8
+
+A 30-second walkthrough of the live app: load a CSV, detect missing values, fill them with the median, and export a clean file. The footage is recorded from the live demo and edited with Remotion. The video has sound effects only, generated procedurally, with no music or narration.
 
 **Live demo:** https://nuvrix-sigma.vercel.app/
 
